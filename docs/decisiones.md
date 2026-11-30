@@ -15,7 +15,8 @@ La base ya tiene faltantes en variables numéricas, y el apunte indica que en es
 ## 3. Variables para los intervalos y pruebas de hipótesis
 
 - **Problema:** definir con qué variables y pruebas analizar las condiciones asociadas a la lluvia del día siguiente.
-- **Intervalos:** media e intervalo t al 95 % de `MaxTemp`, `Humidity3pm` y `Pressure3pm`.
+- **Intervalos de medias:** media e intervalo *t* al 95 % de `MaxTemp`, `Humidity3pm` y `Pressure3pm` (exportados en [`data/processed/s1_estimaciones_ic95.csv`](../data/processed/s1_estimaciones_ic95.csv)).
+- **Intervalo de proporción objetivo:** proporción e intervalo de Wilson al 95 % de `RainTomorrow = Yes` (`22,418 %`; IC 95 %: `22,202 %` a `22,636 %` sobre `142.193` casos válidos).
 
 | Variable | Por qué se elige | Media si no llueve al día siguiente | Media si llueve | Faltantes |
 |---|---|---|---|---|

@@ -36,9 +36,32 @@ data/raw/         archivo fuente (raw); solo se versiona su README
 data/processed/   salidas que reutilizan las siguientes sumativas
 notebooks/        notebooks de cada entrega
 src/              funciones que usan los notebooks
-docs/             decisiones del grupo
+docs/             decisiones del grupo y ficha descriptiva
 informes/         PDF entregados
 ```
+
+## Notebooks y trazabilidad
+
+### Flujo oficial · Sumativa 1 (orden de ejecución)
+
+1. [`notebooks/s1_carga_y_calidad.ipynb`](notebooks/s1_carga_y_calidad.ipynb) — Verifica el SHA-256 del archivo fuente mediante [`src/calidad.py`](src/calidad.py), tipa variables y audita faltantes, duplicados, consistencia y valores extremos. Genera `calidad_variables.csv`, `calidad_faltantes_por_ubicacion.csv` y `calidad_reglas_consistencia.csv` en [`data/processed/`](data/processed/README.md).
+2. [`notebooks/s1_descriptiva_numericas.ipynb`](notebooks/s1_descriptiva_numericas.ipynb) — Tendencia central, dispersión (DE, cuartiles Q1/Q3, RIC), forma (asimetría y exceso de curtosis) y gráficos de variables cuantitativas.
+3. [`notebooks/s1_frecuencias_categoricas.ipynb`](notebooks/s1_frecuencias_categoricas.ipynb) — Frecuencias absolutas, relativas y gráficos de las 6 variables categóricas.
+4. [`notebooks/s1_analisis_bivariado.ipynb`](notebooks/s1_analisis_bivariado.ipynb) — Matriz de correlaciones de Pearson (incluyendo `RainTomorrow`), pares destacados y comparación por grupo de lluvia al día siguiente.
+5. [`notebooks/s1_estimacion_puntual_intervalos_de_confianza.ipynb`](notebooks/s1_estimacion_puntual_intervalos_de_confianza.ipynb) — Estimación puntual e IC al 95 % (*t* de Student para medias de `MaxTemp`, `Humidity3pm`, `Pressure3pm`; Wilson para la proporción de `RainTomorrow = Yes`). Exporta `s1_estimaciones_ic95.csv`.
+6. [`notebooks/s1_pruebas_de_hipotesis.ipynb`](notebooks/s1_pruebas_de_hipotesis.ipynb) — Prueba *t* de Welch bilateral (`Humidity3pm` según `RainTomorrow`, *d* de Cohen) y $\chi^2$ sin Yates (`RainToday` × `RainTomorrow`, IC de Newcombe y *V* de Cramér). Exporta `s1_pruebas_hipotesis.csv`.
+
+### Formativa 1 y cuadernos previos
+
+- [`notebooks/formativa_1.ipynb`](notebooks/formativa_1.ipynb): cuaderno integrado de la Formativa 1 (perfilado, clasificación, estadística descriptiva univariada, relaciones bivariadas y estimación puntual/IC).
+- Cuadernos iniciales reemplazados por la suite `s1_*.ipynb` (conservados como respaldo): `estadistica_descriptiva_y_graficos.ipynb`, `estimacion_puntual_intervalos_de_confianza.ipynb` y `pruebas_de_hipotesis.ipynb`.
+
+### Documentación de respaldo
+
+- [`docs/decisiones.md`](docs/decisiones.md): decisiones metodológicas del grupo (variables, pruebas, α y limitaciones).
+- [`docs/ficha_descriptiva_weatherAUS.md`](docs/ficha_descriptiva_weatherAUS.md): ficha técnica del dataset, clasificación de las 23 variables y hallazgos preliminares.
+- [`data/processed/README.md`](data/processed/README.md): inventario de resúmenes CSV generados y notebook de origen.
+- [`informes/README.md`](informes/README.md): registro de entregas en PDF y plantillas del curso.
 
 ## Forma de trabajo
 

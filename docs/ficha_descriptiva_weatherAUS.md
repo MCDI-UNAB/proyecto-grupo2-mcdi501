@@ -55,7 +55,7 @@ Las 23 columnas de `data/raw/weatherAUS.csv` se clasifican según su naturaleza 
 
 ## 3. Relaciones preliminares identificadas
 
-A partir de la exploración empírica documentada en [`notebooks/formativa_1.ipynb`](../notebooks/formativa_1.ipynb) y [`notebooks/estadistica_descriptiva_y_graficos.ipynb`](../notebooks/estadistica_descriptiva_y_graficos.ipynb), se observan los siguientes patrones:
+A partir de la exploración empírica documentada en [`notebooks/formativa_1.ipynb`](../notebooks/formativa_1.ipynb) y en la suite de Sumativa 1 ([`s1_carga_y_calidad.ipynb`](../notebooks/s1_carga_y_calidad.ipynb), [`s1_descriptiva_numericas.ipynb`](../notebooks/s1_descriptiva_numericas.ipynb), [`s1_frecuencias_categoricas.ipynb`](../notebooks/s1_frecuencias_categoricas.ipynb), [`s1_analisis_bivariado.ipynb`](../notebooks/s1_analisis_bivariado.ipynb), [`s1_estimacion_puntual_intervalos_de_confianza.ipynb`](../notebooks/s1_estimacion_puntual_intervalos_de_confianza.ipynb) y [`s1_pruebas_de_hipotesis.ipynb`](../notebooks/s1_pruebas_de_hipotesis.ipynb)), con resúmenes exportados en [`data/processed/README.md`](../data/processed/README.md), se observan los siguientes patrones:
 
 1. **Multicolinealidad entre pares intra-día y térmicos:**
    - `MaxTemp` y `Temp3pm` muestran una correlación lineal muy elevada ($r = 0{,}985$, $n = 141.589$), al igual que `Pressure9am` y `Pressure3pm` ($r = 0{,}961$, $n = 130.171$) y `MinTemp` con `Temp9am` ($r = 0{,}902$, $n = 143.382$).
