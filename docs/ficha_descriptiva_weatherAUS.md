@@ -70,3 +70,10 @@ A partir de la exploración empírica documentada en [`notebooks/formativa_1.ipy
    - Cuando `RainToday = No`, la proporción observada de `RainTomorrow = Yes` es de **15,19 %** (16.604 de 109.332 casos válidos); cuando `RainToday = Yes`, asciende a **46,41 %** (14.597 de 31.455 casos válidos).
 5. **Heterogeneidad espacial y estacionalidad:**
    - Las tasas de lluvia, rangos térmicos y presencia de `NA` (especialmente en `Sunshine`, `Evaporation`, `Cloud9am` y `Cloud3pm`, con 38 %–48 % de ausencia) varían según la estación (`Location`) y la época del año (`Date`), por lo que ambos factores deben considerarse en pruebas estadísticas y modelos posteriores.
+---
+
+## 4. Implicancias para la toma de decisiones bajo incertidumbre
+
+1. **Riesgo base y desbalance de clases:** La ocurrencia global de lluvia al día siguiente es de **22,42 %** (IC 95 % de Wilson: **22,202 % a 22,636 %**), por lo que decidir siempre «no lloverá» acertaría cerca del 77,6 % de las veces pero fallaría en anticipar todos los eventos lluviosos. En contextos operativos con costos asimétricos (alertas, agricultura, gestión hídrica), es necesario calibrar los umbrales de decisión según el costo relativo entre falsos positivos y falsos negativos.
+2. **Incertidumbre residual tras señales individuales:** Aunque `Humidity3pm` muestra un efecto grande (*d* de Cohen = **1,198**) y `RainToday` una asociación moderada (*V* de Cramér = **0,313**), ninguna variable basta por sí sola: tras un día lluvioso (`RainToday = Yes`), el **53,59 %** de las jornadas siguientes resulta seca (`100 % - 46,41 %`), y tras un día seco llueve el **15,19 %** de las veces.
+3. **Uso conjunto de variables y sesgo por instrumentación:** Combinar humedad vespertina, nubosidad, insolación y presión mejora la discriminación, pero la ausencia sistemática de `Sunshine` (48,01 %) y `Evaporation` (43,17 %) en estaciones completas impide aplicar reglas únicas sin considerar `Location` y `Date`, o evaluar la incertidumbre adicional cuando faltan sensores.
