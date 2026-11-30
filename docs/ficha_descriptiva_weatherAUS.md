@@ -38,8 +38,8 @@ Las 23 columnas de `data/raw/weatherAUS.csv` se clasifican según su naturaleza 
 | `MaxTemp` | Cuantitativa continua | Intervalo | `-4,8` a `48,1` °C | 1.261 (0,87 %) | Explicativa térmica máxima |
 | `Temp9am` | Cuantitativa continua | Intervalo | `-7,2` a `40,2` °C | 1.767 (1,21 %) | Explicativa térmica (9:00) |
 | `Temp3pm` | Cuantitativa continua | Intervalo | `-5,4` a `46,7` °C | 3.609 (2,48 %) | Explicativa térmica (15:00) |
-| `Pressure9am` | Cuantitativa continua | Intervalo | `980,5` a `1041,0` hPa | 15.065 (10,36 %) | Explicativa barométrica (9:00) |
-| `Pressure3pm` | Cuantitativa continua | Intervalo | `977,1` a `1039,6` hPa | 15.028 (10,33 %) | Explicativa barométrica (15:00) |
+| `Pressure9am` | Cuantitativa continua | Razón | `980,5` a `1041,0` hPa | 15.065 (10,36 %) | Explicativa barométrica (9:00) |
+| `Pressure3pm` | Cuantitativa continua | Razón | `977,1` a `1039,6` hPa | 15.028 (10,33 %) | Explicativa barométrica (15:00) |
 | `Rainfall` | Cuantitativa continua | Razón (no negativa) | `0,0` a `371,0` mm | 3.261 (2,24 %) | Explicativa hidrológica |
 | `Evaporation` | Cuantitativa continua | Razón (no negativa) | `0,0` a `145,0` mm | 62.790 (43,17 %) | Explicativa de evaporación |
 | `Sunshine` | Cuantitativa continua | Razón (no negativa) | `0,0` a `14,5` horas | 69.835 (48,01 %) | Explicativa de insolación |

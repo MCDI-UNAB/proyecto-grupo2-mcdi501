@@ -42,7 +42,13 @@ informes/         PDF entregados
 
 ## Notebooks y trazabilidad
 
-### Flujo oficial · Sumativa 1 (orden de ejecución)
+### Sumativa 1
+
+[`notebooks/sumativa_1.ipynb`](notebooks/sumativa_1.ipynb) es el notebook que se entrega: carga y calidad, análisis exploratorio, estimación e intervalos, pruebas de hipótesis e interpretación para la decisión bajo incertidumbre. Se ejecuta de principio a fin con «Restart Kernel and Run All Cells» y genera los cinco resúmenes de [`data/processed/`](data/processed/README.md).
+
+### Cuadernos de trabajo por análisis
+
+Son la base del notebook integrado y se ejecutan en este orden. La versión vigente de las interpretaciones es la de `sumativa_1.ipynb`.
 
 1. [`notebooks/s1_carga_y_calidad.ipynb`](notebooks/s1_carga_y_calidad.ipynb) — Verifica el SHA-256 del archivo fuente mediante [`src/calidad.py`](src/calidad.py), tipa variables y audita faltantes, duplicados, consistencia y valores extremos. Genera `calidad_variables.csv`, `calidad_faltantes_por_ubicacion.csv` y `calidad_reglas_consistencia.csv` en [`data/processed/`](data/processed/README.md).
 2. [`notebooks/s1_descriptiva_numericas.ipynb`](notebooks/s1_descriptiva_numericas.ipynb) — Tendencia central, dispersión (DE, cuartiles Q1/Q3, RIC), forma (asimetría y exceso de curtosis) y gráficos de variables cuantitativas.
