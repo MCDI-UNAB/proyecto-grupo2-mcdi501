@@ -8,7 +8,7 @@ Estadística Computacional para la Toma de Decisiones (MCDI501) · Magíster en 
 
 | Entrega | Plazo del grupo |
 |---|---|
-| Formativa 1 (ensayo de la Sumativa 1) | 27 nov 2026 |
+| Formativa 1 | 27 nov 2026 |
 | Sumativa 1 | 2 dic 2026 |
 | Sumativa 2 | 6 dic 2026 |
 | Sumativa 3 | 13 dic 2026 |
@@ -37,7 +37,7 @@ data/processed/   salidas que reutilizan las siguientes sumativas
 notebooks/        notebooks de cada entrega
 src/              funciones que usan los notebooks
 docs/             decisiones del grupo y ficha descriptiva
-informes/         PDF entregados
+informes/         fuentes de los informes
 ```
 
 ## Notebooks y trazabilidad
@@ -48,7 +48,7 @@ informes/         PDF entregados
 
 ### Cuadernos de trabajo por análisis
 
-Son la base del notebook integrado y se ejecutan en este orden. La versión vigente de las interpretaciones es la de `sumativa_1.ipynb`.
+Son la base del notebook integrado y se ejecutan en este orden. Las interpretaciones finales están en `sumativa_1.ipynb`.
 
 1. [`notebooks/s1_carga_y_calidad.ipynb`](notebooks/s1_carga_y_calidad.ipynb) — Verifica el SHA-256 del archivo fuente mediante [`src/calidad.py`](src/calidad.py), tipa variables y audita faltantes, duplicados, consistencia y valores extremos. Genera `calidad_variables.csv`, `calidad_faltantes_por_ubicacion.csv` y `calidad_reglas_consistencia.csv` en [`data/processed/`](data/processed/README.md).
 2. [`notebooks/s1_descriptiva_numericas.ipynb`](notebooks/s1_descriptiva_numericas.ipynb) — Tendencia central, dispersión (DE, cuartiles Q1/Q3, RIC), forma (asimetría y exceso de curtosis) y gráficos de variables cuantitativas.
@@ -60,14 +60,14 @@ Son la base del notebook integrado y se ejecutan en este orden. La versión vige
 ### Formativa 1 y cuadernos previos
 
 - [`notebooks/formativa_1.ipynb`](notebooks/formativa_1.ipynb): cuaderno integrado de la Formativa 1 (perfilado, clasificación, estadística descriptiva univariada, relaciones bivariadas, estimación puntual/IC y síntesis para decisión bajo incertidumbre).
-- Cuadernos iniciales reemplazados por la suite `s1_*.ipynb` (conservados como respaldo): `estadistica_descriptiva_y_graficos.ipynb`, `estimacion_puntual_intervalos_de_confianza.ipynb` y `pruebas_de_hipotesis.ipynb`.
+- Cuadernos iniciales: `estadistica_descriptiva_y_graficos.ipynb`, `estimacion_puntual_intervalos_de_confianza.ipynb` y `pruebas_de_hipotesis.ipynb`.
 
 ### Documentación de respaldo
 
 - [`docs/decisiones.md`](docs/decisiones.md): decisiones metodológicas del grupo (variables, pruebas, α y limitaciones).
 - [`docs/ficha_descriptiva_weatherAUS.md`](docs/ficha_descriptiva_weatherAUS.md): ficha técnica del dataset, clasificación de las 23 variables, hallazgos preliminares e implicancias para la decisión bajo incertidumbre.
 - [`data/processed/README.md`](data/processed/README.md): inventario de resúmenes CSV generados y notebook de origen.
-- [`informes/README.md`](informes/README.md): registro de entregas en PDF y plantillas del curso.
+- [`informes/README.md`](informes/README.md): fuentes del informe, cómo generarlo y plantillas del curso.
 
 ## Forma de trabajo
 

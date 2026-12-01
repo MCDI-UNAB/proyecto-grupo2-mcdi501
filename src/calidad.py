@@ -1,4 +1,4 @@
-"""Carga y calidad de los datos de Rain in Australia (tarea 1.1).
+"""Carga y calidad de los datos de Rain in Australia.
 
 Uso desde un notebook:
 
