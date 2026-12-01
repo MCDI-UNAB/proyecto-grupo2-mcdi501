@@ -62,7 +62,7 @@
 \renewcommand{\textfraction}{0.07}
 \renewcommand{\floatpagefraction}{0.75}
 
-% \input dentro de una tabla rompe \bottomrule; se usa la lectura primitiva de TeX.
+% Inserta las filas generadas dentro de una tabla.
 \makeatletter
 \newcommand{\filasdesde}[1]{\@@input #1 }
 \makeatother
@@ -103,6 +103,7 @@ Repositorio GitHub:  & \proyRepo \\
 \clearpage
 \pagenumbering{arabic}
 {\setlength{\parskip}{0pt}\small\tableofcontents}
+\clearpage
 
 \section{Preparación y carga de datos}
 La carga está encapsulada en la función \texttt{cargar\_datos()} de \texttt{src/calidad.py} y se ejecuta en \texttt{notebooks/sumativa\_1.ipynb}. Antes de leer \texttt{data/raw/weatherAUS.csv} verifica su suma SHA-256 (\texttt{573fd715\ldots424014}) y sus dimensiones: \textbf{145.460 filas} y \textbf{23 columnas}, con observaciones diarias de \textbf{49 ubicaciones} de Australia entre el 1 de noviembre de 2007 y el 25 de junio de 2017 (Bureau of Meteorology, 2010; Williams, 2011; Young, 2020). El procesamiento usa pandas (McKinney, 2010; The pandas development team, 2026), las pruebas usan SciPy (Virtanen et al., 2020) y las figuras, Matplotlib (Hunter, 2007).
@@ -165,7 +166,7 @@ La Figura~\ref{fig:grupos} compara los grupos del objetivo. Las medianas se desp
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras/grupos.pdf}
+\includegraphics[width=0.94\textwidth]{figuras/grupos.pdf}
 \caption{Variables del día observado según llueva o no al día siguiente.}
 \label{fig:grupos}
 \end{figure}

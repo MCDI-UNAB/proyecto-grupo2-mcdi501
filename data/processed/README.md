@@ -4,8 +4,6 @@ Resúmenes generados por el código que reutilizan las siguientes sumativas: cal
 
 Aquí solo se versionan resúmenes agregados. La base fila a fila no se guarda, porque las condiciones de los datos no permiten redistribuirla (ver `data/raw/README.md`): se obtiene con `cargar_datos()` de `src/calidad.py`.
 
-Cada archivo se anota aquí con el notebook que lo genera.
-
 | Archivo | Contenido | Notebook |
 |---|---|---|
 | `calidad_variables.csv` | Tipo, escala, completitud, rango y valores extremos de cada variable | `sumativa_1.ipynb`, `s1_carga_y_calidad.ipynb` |
