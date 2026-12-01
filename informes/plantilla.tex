@@ -1,8 +1,9 @@
 \documentclass[11pt,a4paper]{article}
 
-% ===================== Codificación y fuentes =====================
+% ===================== Codificación, idioma y fuentes =============
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands,es-noitemize]{babel}
 
 % ===================== Página y utilidades ========================
 \usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
@@ -12,22 +13,17 @@
 \usepackage{xcolor}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage[most]{tcolorbox}
 \usepackage{hyperref}
 \usepackage{xurl}
 \usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
 
-% ===================== Etiquetas en español (sin babel) ===========
-\renewcommand{\contentsname}{Índice}
-\renewcommand{\figurename}{Figura}
-\renewcommand{\tablename}{Tabla}
-\renewcommand{\refname}{Bibliografía}
+\addto\captionsspanish{\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Bibliografía}}
 
 % ===================== Escala de grises (sin color) ================
 \definecolor{negro}{RGB}{0,0,0}
 \definecolor{gris}{RGB}{90,90,90}
 \definecolor{grisclaro}{RGB}{150,150,150}
-\definecolor{fillgray}{RGB}{175,175,175}
 
 % ===================== Hipervínculos (negro) =======================
 \hypersetup{colorlinks=true, linkcolor=negro, urlcolor=negro, citecolor=negro}
@@ -35,8 +31,8 @@
 % ===================== Estilo de títulos ===========================
 \titleformat{\section}{\large\bfseries\color{negro}}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\color{negro}}{\thesubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{1.4em}{0.4em}
-\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+\titlespacing*{\section}{0pt}{1.1em}{0.35em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.25em}
 
 % ===================== Pie de página ===============================
 \pagestyle{fancy}
@@ -46,31 +42,32 @@
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0.4pt}
 
-% ===================== Comandos del docente ========================
-\newcommand{\guia}[1]{{\small\itshape\color{gris}#1}\par\vspace{0.15em}}
-\newcommand{\resp}{{\footnotesize\itshape\color{fillgray}[\,Desarrollen aquí\,]}\par\vspace{1.1em}}
-
-% Caja de información de la evaluación (escala de grises):
-\newtcolorbox{infobox}[1][Información de la evaluación]{colback=black!3,colframe=negro,
-  fonttitle=\bfseries,coltitle=white,title={#1},boxrule=0.6pt,arc=1pt,
-  left=8pt,right=8pt,top=6pt,bottom=6pt,breakable}
-
-% Caja de conexión con evaluaciones previas (gris, sin color):
-\newtcolorbox{conexionbox}[1][Conexión con evaluaciones anteriores]{colback=black!6,colframe=gris,
-  fonttitle=\bfseries,coltitle=white,title={#1},boxrule=0.6pt,arc=1pt,
-  left=8pt,right=8pt,top=6pt,bottom=6pt,breakable}
-
-% ===================== Datos del grupo (COMPLETAR) ==================
+% ===================== Datos del grupo ==============================
 \newcommand{\proyTitulo}{Análisis exploratorio e inferencial de precipitaciones en Australia (\textit{Rain in Australia})}
 \newcommand{\proyIntegrantes}{Bertgil González Olmos, Daniel Rojas Sánchez, Christian Siebert Aguilera y Oscar Salgado Sanhueza}
 \newcommand{\proyDataset}{\textit{Rain in Australia} (\texttt{weatherAUS.csv})}
-\newcommand{\proyDocente}{«nombre del docente»}
+\newcommand{\proyDocente}{Jean Paul Maidana González}
 \newcommand{\proyFecha}{02/12/2026}
 \newcommand{\proyRepo}{\url{https://github.com/MCDI-UNAB/proyecto-grupo2-mcdi501}}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.35em}
 \setlength{\emergencystretch}{2em}
+\setlist{itemsep=0.1em,topsep=0.2em,leftmargin=1.4em}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+% \input dentro de una tabla rompe \bottomrule; se usa la lectura primitiva de TeX.
+\makeatletter
+\newcommand{\filasdesde}[1]{\@@input #1 }
+\makeatother
+
+\AtBeginDocument{\spanishplainpercent} % el espacio antes de % ya se escribe con \,
 
 \begin{document}
 \pagenumbering{gobble}
@@ -86,7 +83,7 @@
 {\Large\bfseries\color{negro} Evaluación Sumativa 1}\\[0.45cm]
 {\large\color{negro} Análisis Exploratorio e Inferencial}\\[1.0cm]
 
-{\small\itshape\color{gris} Informe técnico grupal \textperiodcentered\ 20\,\%}
+{\small\itshape\color{gris} Informe técnico grupal}
 \end{center}
 
 \vspace{1.6cm}
@@ -105,119 +102,196 @@ Repositorio GitHub:  & \proyRepo \\
 
 \clearpage
 \pagenumbering{arabic}
-\begin{infobox}
-\textbf{Fase del proyecto:} Fase 2: Búsqueda y recopilación de información\\
-\textbf{Modalidad:} Grupal (3--4 integrantes)\qquad\textbf{Ponderación:} 20\,\% de la nota final\\
-\textbf{Entregables:} Informe PDF (máx.\ 8 págs., sin anexos) \ \textperiodcentered\ Notebook \texttt{.ipynb}\ \textperiodcentered\ Repositorio GitHub\\
-\textbf{Resultado de aprendizaje (RA1):} aplicar probabilidad e inferencia estadística en problemas de decisión bajo incertidumbre.\\
-\textbf{Indicadores:} ID1.2, ID1.3, ID1.4.\\
-\textbf{Recuerden:} los resultados de esta sumativa serán la entrada de S2 y S3.
-\end{infobox}
-
-\vspace{0.5em}
-\tableofcontents
-\newpage
+{\setlength{\parskip}{0pt}\small\tableofcontents}
 
 \section{Preparación y carga de datos}
-\guia{(15 pts) Carga del dataset seleccionado en Python; verificación de estructura y tipos de variables; identificación y documentación de faltantes, duplicados e inconsistencias; limpieza básica y reporte inicial de calidad de los datos.}
-Para asegurar reproducibilidad e integridad de la fuente, la carga se encapsuló en el módulo \texttt{src/calidad.py} mediante la función \texttt{cargar\_datos()}, integrada en el cuaderno oficial \texttt{notebooks/\allowbreak sumativa\_1.ipynb} (y su cuaderno base \texttt{notebooks/\allowbreak s1\_\allowbreak carga\_\allowbreak y\_\allowbreak calidad.ipynb}). Previo a leer el archivo \texttt{data/raw/weatherAUS.csv}, se verifica su suma criptográfica SHA-256 (\texttt{573fd7...24014}) y sus dimensiones exactas: \textbf{145.460 filas} y \textbf{23 columnas}, correspondientes a registros meteorológicos diarios de \textbf{49 estaciones} de Australia entre el \textbf{1 de noviembre de 2007} y el \textbf{25 de junio de 2017} (Bureau of Meteorology, 2010; Williams, 2011; Young, 2020). La semilla aleatoria del proyecto se fijó en \texttt{42}.
+La carga está encapsulada en la función \texttt{cargar\_datos()} de \texttt{src/calidad.py} y se ejecuta en \texttt{notebooks/sumativa\_1.ipynb}. Antes de leer \texttt{data/raw/weatherAUS.csv} verifica su suma SHA-256 (\texttt{573fd715\ldots424014}) y sus dimensiones: \textbf{145.460 filas} y \textbf{23 columnas}, con observaciones diarias de \textbf{49 ubicaciones} de Australia entre el 1 de noviembre de 2007 y el 25 de junio de 2017 (Bureau of Meteorology, 2010; Williams, 2011; Young, 2020). El procesamiento usa pandas (McKinney, 2010; The pandas development team, 2026), las pruebas usan SciPy (Virtanen et al., 2020) y las figuras, Matplotlib (Hunter, 2007).
 
-\textbf{Estructura y clasificación de variables.} Durante la carga se tipificó \texttt{Date} como fecha de calendario, \texttt{Location} como categórica nominal (49 localidades), las direcciones de viento (\texttt{WindGustDir}, \texttt{WindDir9am}, \texttt{WindDir3pm}) como categóricas nominales circulares de 16 rumbos, y \texttt{RainToday} y \texttt{RainTomorrow} como binarias (\texttt{No}/\texttt{Yes}). Las variables restantes comprenden 2 cuantitativas discretas en escala ordinal (\texttt{Cloud9am}, \texttt{Cloud3pm}, de 0 a 8 oktas, con código 9 para cielo oscurecido) y 14 cuantitativas continuas en escala de intervalo (\texttt{MinTemp}, \texttt{MaxTemp}, \texttt{Temp9am}, \texttt{Temp3pm}) o de razón (\texttt{Rainfall}, \texttt{Evaporation}, \texttt{Sunshine}, \texttt{Humidity9am/3pm}, \texttt{Pressure9am/3pm} y velocidades de viento).
+La única transformación al cargar es de tipos: \texttt{Date} pasa a fecha, y \texttt{Location}, las tres direcciones del viento (16 rumbos), \texttt{RainToday} y \texttt{RainTomorrow} a categóricas. La Tabla~\ref{tab:variables} resume tipo, escala, faltantes y estadísticos de las 23 variables. La presión (hPa) tiene cero absoluto y es de razón; las temperaturas en °C son de intervalo; la nubosidad se mide en oktas (0 a 8) y el código 9 indica cielo oscurecido.
 
-\textbf{Faltantes, duplicados e inconsistencias.} No se detectaron filas duplicadas exactas ni claves compuestas \texttt{Date + Location} repetidas (0 duplicados). Conforme a la decisión documentada en \texttt{docs/decisiones.md}, no se generaron faltantes artificiales ni se imputó la base original, preservando los datos en \texttt{data/processed/} mediante resúmenes agregados. El principal hallazgo de calidad son los \textbf{faltantes no aleatorios} concentrados por ausencia total de sensores en ciertas estaciones: \texttt{Sunshine} presenta \textbf{48,01\,\%} de \texttt{NA} (69.835 filas), \texttt{Evaporation} \textbf{43,17\,\%} (62.790), \texttt{Cloud3pm} \textbf{40,81\,\%} (59.358) y \texttt{Cloud9am} \textbf{38,42\,\%} (55.888), seguidos por \texttt{Pressure9am} (10,36\,\%) y \texttt{Pressure3pm} (10,33\,\%). La variable objetivo \texttt{RainTomorrow} solo registra 2,25\,\% de faltantes (3.267 filas; 142.193 válidas).
+\begin{table}[!htbp]
+\centering
+\caption{Tipo, escala, datos faltantes y estadísticos descriptivos de las 23 variables. DE: desviación estándar muestral; RIC: rango intercuartílico; Curt.: exceso de curtosis.}
+\label{tab:variables}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lllrrrrrrr@{}}
+\toprule
+\textbf{Variable} & \textbf{Tipo} & \textbf{Escala} & \textbf{\% falt.} & \textbf{Media} & \textbf{Mediana} & \textbf{DE} & \textbf{RIC} & \textbf{Asim.} & \textbf{Curt.} \\
+\midrule
+\filasdesde{figuras/tabla_variables.tex}
+\bottomrule
+\end{tabular}
+\end{table}
 
-Se evaluaron 15 reglas de consistencia física y lógica (\texttt{data/\allowbreak processed/\allowbreak calidad\_\allowbreak reglas\_\allowbreak consistencia.csv}): 11 se cumplen en el 100\,\% de las filas evaluadas (incluyendo $\mathrm{MinTemp} \le \mathrm{MaxTemp}$, no negatividad de lluvia/evaporación/viento, $\mathrm{RainToday}=\mathrm{Yes}$ solo si $\mathrm{Rainfall}>1\mathrm{ mm}$, y coincidencia exacta de \texttt{RainTomorrow} con \texttt{RainToday} del día siguiente en 142.017 pares). Las únicas discrepancias marginales corresponden a \texttt{Temp3pm} fuera de $[\mathrm{MinTemp},\mathrm{MaxTemp}]$ (0,885\,\%, 1.255 filas), \texttt{Temp9am} fuera de rango (0,011\,\%, 16 filas), ráfaga menor que velocidad puntual (0,004\,\%, 5 filas) y nubosidad igual a 9 oktas (0,003\,\%, 3 filas), las cuales se conservan marcadas sin eliminar registros. Asimismo, se documentaron huecos de calendario entre fechas de inicio y término por estación para resguardar la validación con fechas posteriores y por estación.
+\textbf{Duplicados y faltantes.} No hay filas duplicadas ni registros repetidos de fecha y ubicación. Solo el 38,79\,\% de las filas no tiene ningún faltante. Los faltantes \textbf{no son compatibles con un mecanismo completamente aleatorio}: las ubicaciones que nunca registran una variable explican el 76,1\,\% de los faltantes de \texttt{Sunshine} (19 ubicaciones), el 72,5\,\% de \texttt{Evaporation} (16), el 58,9\,\% de \texttt{Cloud3pm} (12) y el 80,6\,\% de \texttt{Pressure3pm} (4). Además, el 82,8\,\% de los faltantes de \texttt{WindDir9am} coincide con velocidad cero.
+
+\textbf{Consistencia.} De 15 reglas de dominio y coherencia, 11 se cumplen en todas las filas evaluadas. Las otras cuatro señalan 1.277 filas: \texttt{Temp3pm} fuera del rango entre mínima y máxima (1.255), \texttt{Temp9am} fuera de ese rango (16), ráfaga menor que una velocidad registrada (5) y nubosidad igual a 9 (3). Pueden deberse a la forma o el horario de medición y no son errores confirmados. Además, 46 de las 49 ubicaciones tienen huecos de calendario (4.112 días sin fila).
+
+\textbf{Limpieza y tratamiento.} No se imputa ni se generan faltantes artificiales; cada análisis usa sus casos válidos. Las 3.267 filas sin \texttt{RainTomorrow} se excluyen solo en los análisis que usan el objetivo. Las inconsistencias y los valores extremos se conservan identificados, porque pueden ser fenómenos reales, y los días sin fila no se rellenan.
 
 \section{Análisis exploratorio de datos}
-\guia{(15 pts) Estadística descriptiva de variables numéricas y categóricas con visualizaciones adecuadas; análisis bivariado (correlaciones y relaciones relevantes) con interpretación de cada hallazgo en el contexto del problema.}
-El análisis univariado (\texttt{notebooks/\allowbreak s1\_\allowbreak descriptiva\_\allowbreak numericas.ipynb} y \texttt{s1\_\allowbreak frecuencias\_\allowbreak categoricas.ipynb}) evidencia comportamientos diferenciados que orientan la preparación de variables y métricas:
+\textbf{Variables numéricas.} \texttt{Humidity3pm}, \texttt{MaxTemp} y \texttt{Pressure3pm} son casi simétricas, con media y mediana muy próximas (Tabla~\ref{tab:variables}; Figura~\ref{fig:distribuciones}), lo que respalda resumirlas con la media. \texttt{Rainfall} tiene una fuerte asimetría positiva (9,84) y exceso de curtosis de 178,15: su mediana es 0~mm, el máximo llega a 371~mm y 25.578 valores superan los límites de 1,5 veces el RIC. \texttt{Evaporation} también es muy asimétrica (3,76). Estas dos variables se describen mejor con mediana y RIC.
 
-\begin{table}[htbp]
+\begin{figure}[!htbp]
 \centering
-\caption{Resumen descriptivo de variables numéricas seleccionadas (\texttt{weatherAUS.csv}).}
-\label{tab:desc_num}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-\textbf{Variable (unidad)} & \textbf{$N$ válido} & \textbf{Media} & \textbf{Mediana} & \textbf{DE} & \textbf{RIC} & \textbf{Asimetría} & \textbf{Curtosis exc.} \\
-\midrule
-\texttt{MaxTemp} (°C)     & 144.199 & 23,22 & 22,6 & 7,12  & 10,3 &  0,221 & $-0,225$ \\
-\texttt{Humidity3pm} (\%) & 140.953 & 51,54 & 52,0 & 20,80 & 29,0 &  0,034 & $-0,511$ \\
-\texttt{Pressure3pm} (hPa)& 130.432 & 1.015,26 & 1.015,2 & 7,04 & 9,6 & $-0,046$ & 0,129 \\
-\texttt{Rainfall} (mm)    & 142.199 & 2,36  & 0,0  & 8,48  & 0,8  &  9,836 & 178,152 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\textwidth]{figuras/distribuciones.pdf}
+\caption{Distribución de cuatro variables numéricas. En \texttt{Rainfall} el eje vertical es logarítmico.}
+\label{fig:distribuciones}
+\end{figure}
 
-\textbf{Variables numéricas y categóricas.} \texttt{MaxTemp}, \texttt{Humidity3pm} y \texttt{Pressure3pm} muestran distribuciones unimodales y prácticamente simétricas (Tabla~\ref{tab:desc_num}), lo que respalda el uso de la media como resumen representativo. En contraste, \texttt{Rainfall} exhibe una fuerte asimetría positiva ($9{,}836$) y acumulación en cero (mediana $=0\mathrm{ mm}$, $Q_3=0{,}8\mathrm{ mm}$, máximo $=371\mathrm{ mm}$), lo que explica 25.578 observaciones fuera de $1{,}5\cdot\mathrm{RIC}$ y decide el empleo de estadísticos robustos (mediana y RIC) o indicadores binarios antes que promedios aislados. En las variables categóricas, Canberra es la estación más frecuente (3.436 registros; 2,36\,\%); los rumbos predominantes son \texttt{W} en \texttt{WindGustDir} (7,34\,\%), \texttt{N} en \texttt{WindDir9am} (8,72\,\%) y \texttt{SE} en \texttt{WindDir3pm} (7,67\,\%). Tanto \texttt{RainToday} como \texttt{RainTomorrow} presentan un desbalance moderado: \textbf{77,58\,\%} corresponde a \texttt{No} (110.316 casos en \texttt{RainTomorrow}) y \textbf{22,42\,\%} a \texttt{Yes} (31.877 casos sobre 142.193 válidos), lo que obliga a evaluar futuros clasificadores con métricas sensibles a la clase minoritaria y no solo con exactitud global.
+Antes de un día con lluvia, frente a uno seco, hay más humedad a las 15:00 (media de 68,80\,\% frente a 46,51\,\%), menor temperatura máxima (21,12 frente a 23,84~°C), menor presión (1.012,30 frente a 1.016,11~hPa) y más precipitación el día observado (6,14 frente a 1,27~mm). Son señales candidatas para decidir un aviso de lluvia.
 
-\textbf{Análisis bivariado.} En \texttt{notebooks/\allowbreak s1\_\allowbreak analisis\_\allowbreak bivariado.ipynb}, la matriz de correlación de Pearson identifica dos patrones que guían el diseño de modelos:
-\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
-  \item \textbf{Colinealidad entre predictores:} destacan pares térmicos y barométricos altamente correlacionados, como \texttt{MaxTemp} y \texttt{Temp3pm} ($r = +0{,}985$), \texttt{Pressure9am} y \texttt{Pressure3pm} ($r = +0{,}961$), \texttt{MinTemp} y \texttt{Temp9am} ($r = +0{,}902$), \texttt{MaxTemp} y \texttt{Temp9am} ($r = +0{,}887$), y \texttt{Temp9am} y \texttt{Temp3pm} ($r = +0{,}861$), además de relaciones inversas entre \texttt{Cloud3pm} y \texttt{Sunshine} ($r = -0{,}704$) y entre \texttt{Humidity3pm} y \texttt{Sunshine} ($r = -0{,}629$). Este hallazgo fundamenta la decisión de depurar predictores redundantes o aplicar regularización en la etapa predictiva.
-  \item \textbf{Asociación con \texttt{RainTomorrow}:} las mayores correlaciones lineales con el objetivo corresponden a \texttt{Sunshine} ($r = -0{,}451$; mediana de $4{,}3\mathrm{ h}$ en \texttt{Yes} frente a $9{,}4\mathrm{ h}$ en \texttt{No}), \texttt{Humidity3pm} ($r = +0{,}446$; mediana de $70\,\%$ frente a $47\,\%$) y \texttt{Cloud3pm} ($r = +0{,}382$; mediana de $7$ frente a $4$ oktas). Estas señales vespertinas apoyan priorizar variables de la tarde para decidir si se emite un aviso de lluvia. Se trata estrictamente de \textbf{asociaciones observacionales y señales predictivas, no de relaciones causales}, ya que la composición muestral varía por estación y faltantes.
-\end{itemize}
+\textbf{Variables categóricas.} La Figura~\ref{fig:frecuencias} muestra las frecuencias absolutas y relativas. Canberra es la ubicación con más registros (2,36\,\%) y los rumbos más frecuentes son W en las ráfagas (7,34\,\%), N a las 9:00 (8,72\,\%) y SE a las 15:00 (7,67\,\%). El objetivo está desbalanceado: llueve al día siguiente en el 22,42\,\% de los casos válidos (31.877 de 142.193). Esa proporción cambia con la ubicación, desde 6,76\,\% en Woomera hasta 36,55\,\% en Portland, y con el viento de las 9:00, desde 14,57\,\% (E) hasta 30,99\,\% (NNW). Por eso, un mismo umbral de aviso no representa igual a todos los lugares y situaciones.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/frecuencias.pdf}
+\caption{Frecuencias relativas (eje izquierdo) y absolutas (eje derecho o etiquetas) de las seis variables categóricas, sobre sus casos válidos.}
+\label{fig:frecuencias}
+\end{figure}
+
+\textbf{Análisis bivariado.} La Figura~\ref{fig:matriz} presenta las correlaciones de Pearson, con \texttt{RainTomorrow} codificada como 0 (No) y 1 (Yes). Las asociaciones lineales más fuertes con el objetivo son \texttt{Sunshine} ($r=-0{,}45$), \texttt{Humidity3pm} ($0{,}45$), \texttt{Cloud3pm} ($0{,}38$) y \texttt{Cloud9am} ($0{,}32$); humedad de la mañana, presión, lluvia del día y velocidad de ráfaga muestran asociaciones débiles (entre 0,23 y 0,26 en valor absoluto). Entre las explicativas hay redundancia: \texttt{MaxTemp}--\texttt{Temp3pm} ($r=0{,}985$), \texttt{Pressure9am}--\texttt{Pressure3pm} ($0{,}961$) y \texttt{MinTemp}--\texttt{Temp9am} ($0{,}902$), además de \texttt{Sunshine}--\texttt{Cloud3pm} ($-0{,}70$). Son pares que conviene revisar antes de modelar.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figuras/correlaciones.pdf}
+\caption{Matriz de correlaciones de Pearson. Cada coeficiente usa las filas válidas para ese par.}
+\label{fig:matriz}
+\end{figure}
+
+La Figura~\ref{fig:grupos} compara los grupos del objetivo. Las medianas se desplazan de forma clara en horas de sol (4,3~h antes de llover frente a 9,4~h), humedad (70\,\% frente a 47\,\%) y nubosidad (7 frente a 4~oktas), y menos en presión (1.012,2 frente a 1.016,0~hPa). Las cajas se superponen: ninguna variable separa por sí sola ambos resultados. Son asociaciones observacionales, no relaciones causales.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/grupos.pdf}
+\caption{Variables del día observado según llueva o no al día siguiente.}
+\label{fig:grupos}
+\end{figure}
 
 \section{Estimación de parámetros}
-\guia{(15 pts) Para al menos 3 variables numéricas relevantes: estimación puntual e intervalos de confianza al 95\,\%; interpretación de los intervalos, justificación de los métodos utilizados y discusión de limitaciones.}
-En \texttt{notebooks/\allowbreak s1\_\allowbreak estimacion\_\allowbreak puntual\_\allowbreak intervalos\_\allowbreak de\_\allowbreak confianza.ipynb} (exportado a \texttt{data/\allowbreak processed/\allowbreak s1\_\allowbreak estimaciones\_\allowbreak ic95.csv}) se estimó la media poblacional $\mu$ y su intervalo de confianza (IC) bilateral al 95\,\% para tres variables meteorológicas clave (\texttt{MaxTemp}, \texttt{Humidity3pm} y \texttt{Pressure3pm}), complementadas con la proporción poblacional $p$ de lluvia al día siguiente (\texttt{RainTomorrow = Yes}).
+Se estiman las medias de \texttt{MaxTemp} (condición térmica), \texttt{Humidity3pm} (humedad de la tarde, con marcada diferencia entre grupos) y \texttt{Pressure3pm} (condición barométrica), además de la proporción $p$ de días seguidos de lluvia.
 
-\begin{table}[htbp]
+\textbf{Métodos.} Para cada media se usa $\bar{x} \pm t_{0{,}975,\,n-1}\,s/\sqrt{n}$, porque la desviación estándar poblacional es desconocida; con $n>130.000$, la distribución de $\bar{x}$ se aproxima a la normal por el teorema central del límite, bajo independencia y varianza finita. Para la proporción se usa el intervalo de Wilson (1927), con mejor cobertura que el de Wald y límites dentro de $[0,1]$.
+
+\begin{table}[!htbp]
 \centering
-\caption{Estimación puntual e intervalos de confianza al 95\,\% para parámetros poblacionales.}
+\caption{Estimación puntual e intervalos de confianza al 95\,\%.}
 \label{tab:ic95}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrrl@{}}
 \toprule
-\textbf{Parámetro (unidad)} & \textbf{$N$ válido} & \textbf{Estimación} & \textbf{Error estándar} & \textbf{IC 95\,\%} & \textbf{Método} \\
+\textbf{Parámetro} & \textbf{$n$ válido} & \textbf{Estimación} & \textbf{Error est.} & \textbf{IC 95\,\%} & \textbf{Método} \\
 \midrule
-$\mu_{\mathrm{MaxTemp}}$ (°C)       & 144.199 & 23,221 & 0,019 & $[23{,}185;\; 23{,}258]$ & \textit{t} de Student bilateral \\
-$\mu_{\mathrm{Humidity3pm}}$ (\%)   & 140.953 & 51,539 & 0,055 & $[51{,}431;\; 51{,}648]$ & \textit{t} de Student bilateral \\
-$\mu_{\mathrm{Pressure3pm}}$ (hPa)  & 130.432 & 1.015,256 & 0,019 & $[1.015{,}218;\; 1.015{,}294]$ & \textit{t} de Student bilateral \\
-$P(\mathrm{RainTomorrow}=\mathrm{Yes})$ (\%) & 142.193 & 22,418 & 0,111 & $[22{,}202;\; 22{,}636]$ & Wilson bilateral \\
+Media de \texttt{MaxTemp} (°C)      & 144.199 & 23,221    & 0,019 & 23,185 a 23,258       & $t$ de Student \\
+Media de \texttt{Humidity3pm} (\%)  & 140.953 & 51,539    & 0,055 & 51,431 a 51,648       & $t$ de Student \\
+Media de \texttt{Pressure3pm} (hPa) & 130.432 & 1.015,256 & 0,019 & 1.015,218 a 1.015,294 & $t$ de Student \\
+$p$: lluvia al día siguiente (\%)   & 142.193 & 22,418    & 0,111 & 22,202 a 22,636       & Wilson \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Justificación de los métodos.} Para las medias se empleó la distribución \textit{t} de Student ($\bar{x} \pm t_{0{,}975,\,n-1}\,s/\sqrt{n}$) porque la desviación estándar poblacional $\sigma$ es desconocida; dado el elevado tamaño muestral ($n > 130.000$), la distribución de $\bar{x}$ converge a la normalidad por el teorema central del límite bajo varianza finita. Para la proporción binaria se aplicó el método de \textbf{Wilson}, preferible frente a Wald por garantizar límites en $[0,1]$ y mejor cobertura nominal.
+\textbf{Interpretación.} Si el muestreo se repitiera y cada intervalo se construyera del mismo modo, cerca del 95\,\% de esos intervalos contendría el parámetro poblacional. Los intervalos de la Tabla~\ref{tab:ic95} son estrechos por el tamaño de la muestra. El de $p$ fija la probabilidad de partida de la decisión: sin información del día, cerca de 22 de cada 100 registros terminan en lluvia al día siguiente.
 
-\textbf{Interpretación, decisiones y limitaciones.} Con 95\,\% de confianza, la temperatura máxima media diaria se sitúa entre $23{,}185$ y $23{,}258\mathrm{ °C}$, la humedad media vespertina entre $51{,}431\,\%$ y $51{,}648\,\%$, la presión media a las 15:00 entre $1.015{,}218$ y $1.015{,}294\mathrm{ hPa}$, y la tasa base de lluvia al día siguiente entre $22{,}202\,\%$ y $22{,}636\,\%$ (variando entre $6{,}76\,\%$ y $36{,}55\,\%$ según la estación). Este último intervalo fija la \textbf{probabilidad previa de referencia} ($22{,}42\,\%$) sobre la cual se calibra la decisión de emitir un aviso de lluvia. No obstante, existen tres limitaciones que condicionan el diseño posterior: (1) la \textbf{autocorrelación temporal y espacial} entre días consecutivos y estaciones cercanas reduce el tamaño muestral efectivo, haciendo que los IC bajo supuesto de independencia resulten más estrechos que la incertidumbre real; (2) cada fila pondera igual, por lo que estaciones con series más largas influyen más; y (3) en \texttt{Pressure3pm}, cuatro estaciones que nunca la registran explican el $80{,}6\,\%$ de sus faltantes (mientras \texttt{MaxTemp} y \texttt{Humidity3pm} tienen datos en las 49 estaciones). Por ello, estas cotas globales no deben aplicarse como umbral único a una estación aislada y obligan a validar los modelos posteriores con \textbf{fechas posteriores} y \textbf{por estación}.
+\textbf{Limitaciones.} Los días consecutivos y las ubicaciones cercanas están correlacionados, lo que reduce el tamaño muestral efectivo: los intervalos calculados bajo independencia son más estrechos que la incertidumbre real. Cada fila pesa igual, de modo que las ubicaciones con series más largas influyen más. Además, cada estimación usa un conjunto distinto de registros y, en \texttt{Pressure3pm}, cuatro ubicaciones sin ningún registro concentran el 80,6\,\% de los faltantes. Estos promedios globales no deben usarse como umbral para una ubicación particular.
 
 \section{Pruebas de hipótesis}
-\guia{(15 pts) Al menos 2 pruebas pertinentes al problema: formulación de $H_0$ y $H_1$, nivel de significancia justificado, verificación de supuestos, ejecución, interpretación de resultados e implicancias prácticas.}
-En \texttt{notebooks/\allowbreak sumativa\_1.ipynb} (y su cuaderno base \texttt{s1\_\allowbreak pruebas\_\allowbreak de\_\allowbreak hipotesis.ipynb}, exportado a \texttt{data/\allowbreak processed/\allowbreak s1\_\allowbreak pruebas\_\allowbreak hipotesis.csv}) se usó $\alpha = 0{,}05$ como nivel convencional en un análisis \textbf{exploratorio} —dado que las pruebas se eligieron tras explorar los mismos datos— para ejecutar dos contrastes pertinentes a la decisión de emitir avisos de lluvia:
+\textbf{Nivel de significancia.} Se usa $\alpha=0{,}05$, nivel convencional para un análisis exploratorio: limita a 5\,\% la probabilidad de rechazar una $H_0$ verdadera si se cumplen los supuestos. Las pruebas se eligieron después de explorar estos mismos datos, por lo que sus resultados son \textbf{exploratorios}. Con más de 138.000 registros, la magnitud se evalúa con el tamaño del efecto y un intervalo para la diferencia (Tabla~\ref{tab:pruebas}).
 
-\textbf{Prueba 1: \textit{t} de Welch bilateral (\texttt{Humidity3pm} según \texttt{RainTomorrow}).}
-\begin{itemize}[leftmargin=1.4em,itemsep=0.15em]
-  \item \textbf{Hipótesis:} $H_0:\ \mu_{\mathrm{Yes}} = \mu_{\mathrm{No}}$ frente a $H_1:\ \mu_{\mathrm{Yes}} \neq \mu_{\mathrm{No}}$.
-  \item \textbf{Supuestos y ejecución:} Se eligió la prueba de Welch sobre $N=138.583$ filas válidas (6.877 excluidas por faltantes) porque admite varianzas desiguales mediante grados de libertad de Satterthwaite; los tamaños grupales ($n_{\mathrm{Yes}}=30.913$, $n_{\mathrm{No}}=107.670$) justifican la aproximación normal de la diferencia de medias. Se obtuvo $t = 182{,}608$, $\mathrm{gl} = 48.892{,}80$, $p < 0{,}001$ y $d\mathrm{ de Cohen} = 1{,}198$.
-  \item \textbf{Interpretación e implicancias:} Se rechaza $H_0$. La humedad media a las 15:00 es de $68{,}80\,\%$ cuando llueve al día siguiente frente a $46{,}51\,\%$ cuando no llueve (diferencia de $22{,}29$ puntos porcentuales; IC 95\,\% $[22{,}05;\; 22{,}53]$), un efecto grande ($d=1{,}198$) que respalda priorizar \texttt{Humidity3pm} como señal predictiva (sin atribuir causalidad directa).
-\end{itemize}
+\begin{table}[!htbp]
+\centering
+\caption{Resultados de las pruebas de hipótesis. Las diferencias son «con lluvia» menos «sin lluvia», en puntos porcentuales.}
+\label{tab:pruebas}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrll@{}}
+\toprule
+\textbf{Prueba} & \textbf{$n$} & \textbf{Estadístico (gl)} & \textbf{Valor $p$} & \textbf{Efecto} & \textbf{Diferencia (IC 95\,\%)} \\
+\midrule
+1. $t$ de Welch & 138.583 & $t=182{,}608$ (48.892,8) & $<0{,}001$ & $d=1{,}198$ & 22,29 (22,05 a 22,53) \\
+2. $\chi^2$ sin Yates & 140.787 & $\chi^2=13.801{,}289$ (1) & $<0{,}001$ & $V=0{,}313$ & 31,22 (30,63 a 31,81) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Prueba 2: $\chi^2$ de Pearson sin corrección de Yates (\texttt{RainToday} vs.\ \texttt{RainTomorrow}).}
-\begin{itemize}[leftmargin=1.4em,itemsep=0.15em]
-  \item \textbf{Hipótesis:} $H_0$: \texttt{RainToday} y \texttt{RainTomorrow} son independientes; $H_1$: existe asociación entre ambas variables.
-  \item \textbf{Supuestos y ejecución:} Evaluada sobre $N=140.787$ pares válidos en tabla $2\times 2$ con todas las frecuencias esperadas ampliamente superiores a 5. Resultó $\chi^2 = 13.801{,}289$, $\mathrm{gl} = 1$, $p < 0{,}001$ y $V\mathrm{ de Cramér} = 0{,}313$.
-  \item \textbf{Interpretación e implicancias para la decisión:} Se rechaza $H_0$. Al conectar esta señal con la decisión de \textbf{emitir un aviso de lluvia}, la probabilidad empírica observada pasa de $15{,}19\,\%$ cuando no llueve el día observado a $46{,}41\,\%$ cuando sí llueve (diferencia de $31{,}22$ puntos porcentuales; IC de Newcombe 95\,\% $[30{,}63;\; 31{,}81]$, $V=0{,}313$). Al comparar reglas simples sobre estos registros, \textit{no avisar nunca} acierta el $77{,}84\,\%$ pero anticipa $0{,}00\,\%$ de los días lluviosos (31.201 omitidos), mientras que \textit{avisar si llovió} acierta el $76{,}23\,\%$ y anticipa $46{,}78\,\%$ de los días lluviosos a costa de un $53{,}59\,\%$ de falsas alarmas. Dado el desbalance del \textbf{22,42\,\%}, si omitir un aviso cuesta $C_O$ y una falsa alarma cuesta $C_F$, conviene avisar cuando la probabilidad supera el umbral $p^{*} = C_F / (C_F + C_O)$: con $C_O = C_F$ ($p^{*}=50\,\%$) no conviene avisar con \texttt{RainToday} aislada; con $C_O/C_F \in \{2, 4\}$ ($p^{*}=33{,}3\,\%$ y $20\,\%$) conviene avisar solo si llovió hoy; y con $C_O/C_F = 9$ ($p^{*}=10\,\%$) conviene avisar siempre. Así, el umbral depende del costo relativo definido por quien usa el aviso, la dependencia temporal estrecha los errores estándar y la asociación observacional no implica causalidad.
-\end{itemize}
+\subsection{Prueba 1: humedad de la tarde según la lluvia del día siguiente}
+$H_0$: las medias poblacionales de \texttt{Humidity3pm} son iguales en los grupos \texttt{Yes} y \texttt{No} de \texttt{RainTomorrow}; $H_1$: difieren. Se elige la $t$ de Welch (1947) porque compara una variable numérica entre dos grupos sin suponer varianzas iguales.
+
+\textbf{Supuestos.} Los grupos tienen 30.913 y 107.670 registros, desviaciones estándar similares (19,04 y 18,49) y asimetría moderada ($-0{,}52$ con lluvia y $-0{,}04$ sin ella), por lo que la aproximación normal de las medias es razonable. La independencia no se cumple estrictamente por la dependencia temporal y espacial.
+
+\textbf{Resultado e implicancia.} Se rechaza $H_0$. La humedad media es 68,80\,\% antes de un día con lluvia y 46,51\,\% antes de uno seco. La $d$ de Cohen de 1,198 corresponde a un efecto grande (Cohen, 1988). La humedad de la tarde es una señal informativa y disponible antes del día que se quiere anticipar, pero las distribuciones se superponen: un umbral de humedad por sí solo produciría falsas alarmas y omisiones.
+
+\subsection{Prueba 2: lluvia del día observado y del día siguiente}
+$H_0$: \texttt{RainToday} y \texttt{RainTomorrow} son independientes; $H_1$: están asociadas. Se elige $\chi^2$ de independencia, sin corrección de Yates, porque ambas variables son categóricas.
+
+\textbf{Supuestos.} La menor frecuencia esperada es 6.971,01, muy superior a 5. La independencia entre observaciones tiene la misma limitación anterior.
+
+\textbf{Resultado e implicancia.} Se rechaza $H_0$. Llueve al día siguiente en el 46,41\,\% de los casos con lluvia el día observado y en el 15,19\,\% de los casos sin ella; el intervalo de la diferencia se calculó con el método de Newcombe (1998). La $V$ de Cramér de 0,313 indica una asociación moderada (Cohen, 1988). \texttt{RainToday} cambia de forma relevante la probabilidad de lluvia, pero no la determina.
 
 \section{Informe de avance del proyecto}
-\guia{Introducción al problema, descripción de métodos aplicados, resumen de resultados, interpretaciones preliminares y próximos pasos del proyecto.}
-El proyecto aborda el problema de anticipar la ocurrencia de precipitación al día siguiente (\texttt{RainTomorrow}) a partir de registros meteorológicos diarios de 49 estaciones australianas, para apoyar la decisión operativa de emitir un aviso de lluvia bajo incertidumbre en un contexto desbalanceado ($22{,}42\,\%$ de días lluviosos, con rango local entre $6{,}76\,\%$ y $36{,}55\,\%$). En esta primera etapa se implementó un flujo reproducible en \texttt{notebooks/\allowbreak sumativa\_1.ipynb} y \texttt{src/calidad.py} con verificación criptográfica, diagnóstico de calidad, análisis descriptivo univariado y bivariado, estimación de parámetros con IC al 95\,\% (\textit{t} de Student y Wilson), pruebas exploratorias con tamaño del efecto (Welch y $\chi^2$) y evaluación de reglas de aviso según razón de costos ($p^{*} = C_F / (C_F + C_O)$).
+\textbf{Problema.} Se busca anticipar si lloverá al día siguiente (\texttt{RainTomorrow}) con las mediciones del día observado, para decidir si emitir un aviso de lluvia bajo incertidumbre: un aviso que no se cumple tiene un costo, y omitirlo cuando llueve tiene otro.
 
-Los resultados muestran una base íntegra sin duplicados, pero con faltantes no aleatorios por estación, fuerte colinealidad entre variables térmicas y barométricas, y evidencia asociativa robusta de que la humedad vespertina ($d=1{,}198$), menor insolación, nubosidad y la lluvia del día observado ($46{,}41\,\%$ frente a $15{,}19\,\%$, $V=0{,}313$) son señales útiles aunque insuficientes de forma aislada. Para las siguientes sumativas, los próximos pasos comprenden: (1) validar los intervalos con \textit{bootstrap} y las pruebas con permutación por bloques según ubicación y fecha; (2) evaluar la estabilidad de las correlaciones frente a valores extremos y faltantes, y simular escenarios con los parámetros estimados; (3) tratar los faltantes no aleatorios y la multicolinealidad (\texttt{MaxTemp}/\texttt{Temp3pm}, \texttt{Pressure9am}/\texttt{Pressure3pm}) al entrenar modelos multivariados; y (4) validar cualquier regla de aviso con \textbf{fechas posteriores} y \textbf{por estación}, fijando el umbral según el costo de omitir un aviso frente a una falsa alarma.
+\textbf{Métodos aplicados.} Verificación y reporte de calidad; estadística descriptiva univariada y bivariada; intervalos al 95\,\% ($t$ de Student y Wilson); pruebas $t$ de Welch y $\chi^2$, con tamaño del efecto e intervalo de la diferencia.
+
+\textbf{Resumen de resultados.} La base no tiene duplicados, pero sus faltantes dependen de la ubicación en varias variables. Menos horas de sol, más humedad y nubosidad, y la lluvia del día observado se asocian con lluvia al día siguiente, con redundancia entre variables térmicas y barométricas.
+
+\textbf{Interpretación preliminar para la decisión.} La Tabla~\ref{tab:reglas} compara dos reglas simples sobre los 140.787 registros de la Prueba~2.
+
+\begin{table}[!htbp]
+\centering
+\caption{Dos reglas de aviso evaluadas sobre los datos observados.}
+\label{tab:reglas}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Medida} & \textbf{No avisar nunca} & \textbf{Avisar si llovió} \\
+\midrule
+Avisos emitidos                & 0        & 31.455 \\
+Falsas alarmas                 & 0        & 16.858 \\
+Días lluviosos omitidos        & 31.201   & 16.604 \\
+Aciertos (\%)                  & 77,84    & 76,23 \\
+Días lluviosos anticipados (\%) & 0,00    & 46,78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No avisar nunca acierta más, pero no anticipa ningún día lluvioso: con clases desbalanceadas, la proporción de aciertos no basta para elegir. Avisar si llovió anticipa el 46,78\,\% de los días lluviosos, aunque el 53,59\,\% de sus avisos termina sin lluvia. Si omitir un aviso cuesta $C_O$ y una falsa alarma $C_F$, conviene avisar cuando la probabilidad de lluvia supera $p^{*}=C_F/(C_F+C_O)$. Con costos iguales ($p^{*}=50\,\%$) no conviene avisar según \texttt{RainToday}; si omitir cuesta el doble o cuatro veces más ($p^{*}$ de 33,3\,\% o 20\,\%), conviene avisar solo después de un día lluvioso; si cuesta nueve veces más ($p^{*}=10\,\%$), conviene avisar siempre. Los costos no provienen de los datos: debe fijarlos quien usa el aviso.
+
+\textbf{Próximos pasos.}
+\begin{itemize}
+  \item \textbf{Validación (siguiente etapa):} intervalos con \textit{bootstrap}, pruebas por permutación, estabilidad de las correlaciones, simulación Monte Carlo y análisis de robustez, considerando la dependencia por ubicación y fecha.
+  \item \textbf{Cierre del proyecto:} tratar los faltantes, ajustar modelos de regresión logística que combinen las señales y evaluar su estabilidad.
+  \item \textbf{Uso del aviso:} validar cualquier regla con \textbf{fechas posteriores} a las usadas para construirla y \textbf{por ubicación}, y fijar su umbral según el costo relativo de cada error.
+\end{itemize}
 
 \section{Notebook y repositorio GitHub}
-\guia{(6 pts, junto al informe) Notebook reproducible, documentado y coherente con el informe; repositorio GitHub enlazado en el informe.}
-El código y los resultados reproducibles se alojan en \url{https://github.com/MCDI-UNAB/proyecto-grupo2-mcdi501} (entorno Python 3.12 con versiones fijadas en \texttt{requirements.txt} y semilla \texttt{42}). El documento oficial de entrega es el cuaderno integrado \texttt{notebooks/\allowbreak sumativa\_1.ipynb}, ejecutable de principio a fin («Restart Kernel and Run All Cells») y generador de los cinco resúmenes agregados en \texttt{data/processed/*.csv}. El repositorio separa además el código reutilizable (\texttt{src/calidad.py}), la documentación de decisiones (\texttt{docs/decisiones.md}, \texttt{docs/\allowbreak ficha\_\allowbreak descriptiva\_\allowbreak weatherAUS.md}) y los seis cuadernos modulares de trabajo (\texttt{s1\_\allowbreak carga\_\allowbreak y\_\allowbreak calidad.ipynb}, \texttt{s1\_\allowbreak descriptiva\_\allowbreak numericas.ipynb}, \texttt{s1\_\allowbreak frecuencias\_\allowbreak categoricas.ipynb}, \texttt{s1\_\allowbreak analisis\_\allowbreak bivariado.ipynb}, \texttt{s1\_\allowbreak estimacion\_\allowbreak puntual\_\allowbreak intervalos\_\allowbreak de\_\allowbreak confianza.ipynb} y \texttt{s1\_\allowbreak pruebas\_\allowbreak de\_\allowbreak hipotesis.ipynb}), cuyas cifras coinciden íntegramente con este informe.
+Repositorio: \proyRepo
+
+\begin{itemize}
+  \item \texttt{notebooks/sumativa\_1.ipynb}: notebook de esta entrega; se ejecuta de principio a fin y contiene las cifras de este informe.
+  \item \texttt{src/calidad.py}: carga verificada y reporte de calidad.
+  \item \texttt{informes/figuras\_s1.py}: genera las figuras y la Tabla~\ref{tab:variables} con los mismos datos.
+  \item \texttt{data/processed/}: resúmenes agregados de calidad, estimaciones y pruebas.
+  \item \texttt{docs/decisiones.md}: decisiones del grupo.
+\end{itemize}
+Requiere Python 3.12 y las versiones de \texttt{requirements.txt}. El archivo fuente (raw) no se redistribuye: se descarga como indica \texttt{data/raw/README.md}. La semilla del proyecto es 42; ningún cálculo de esta etapa usa muestreo aleatorio.
 
 \section{Bibliografía (APA 7)}
-\guia{Referencias en formato APA 7.\textsuperscript{a} edición, citadas explícitamente en el texto.}
-\begin{itemize}[leftmargin=1.4em,label={},itemsep=0.35em]
-  \item Bureau of Meteorology. (2010). \textit{Climate data online: Daily weather observations} [Conjunto de datos]. Commonwealth of Australia. \url{http://www.bom.gov.au/climate/data}
-  \item Williams, G. J. (2011). \textit{Data mining with Rattle and R: The art of excavating data for knowledge discovery}. Springer. \url{https://doi.org/10.1007/978-1-4419-9890-3}
-  \item Young, J. (2020). \textit{Rain in Australia: Predict next-day rain in Australia} [Conjunto de datos]. Kaggle. \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
-\end{itemize}
+{\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemindent}{-1.4em}\setlength{\itemsep}{0.15em}\setlength{\parsep}{0pt}}
+  \item Bureau of Meteorology. (2010). \textit{Climate data online} [Conjunto de datos]. Commonwealth of Australia. \url{http://www.bom.gov.au/climate/data}
+  \item Cohen, J. (1988). \textit{Statistical power analysis for the behavioral sciences} (2.\textsuperscript{a} ed.). Lawrence Erlbaum Associates.
+  \item Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. \textit{Computing in Science \& Engineering, 9}(3), 90--95. \url{https://doi.org/10.1109/MCSE.2007.55}
+  \item McKinney, W. (2010). Data structures for statistical computing in Python. En S. van der Walt \& J. Millman (Eds.), \textit{Proceedings of the 9th Python in Science Conference} (pp. 56--61). \url{https://doi.org/10.25080/Majora-92bf1922-00a}
+  \item Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: Comparison of eleven methods. \textit{Statistics in Medicine, 17}(8), 873--890. \url{https://doi.org/10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
+  \item The pandas development team. (2026). \textit{pandas-dev/pandas: Pandas} (Versión 3.1.0) [Software]. Zenodo. \url{https://doi.org/10.5281/zenodo.3509134}
+  \item Virtanen, P., Gommers, R., Oliphant, T. E., Haberland, M., Reddy, T., Cournapeau, D., Burovski, E., Peterson, P., Weckesser, W., Bright, J., van der Walt, S. J., Brett, M., Wilson, J., Millman, K. J., Mayorov, N., Nelson, A. R. J., Jones, E., Kern, R., Larson, E., \ldots{} Vázquez-Baeza, Y. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. \textit{Nature Methods, 17}(3), 261--272. \url{https://doi.org/10.1038/s41592-019-0686-2}
+  \item Welch, B. L. (1947). The generalization of `Student's' problem when several different population variances are involved. \textit{Biometrika, 34}(1--2), 28--35. \url{https://doi.org/10.1093/biomet/34.1-2.28}
+  \item Williams, G. (2011). \textit{Data mining with Rattle and R: The art of excavating data for knowledge discovery}. Springer. \url{https://doi.org/10.1007/978-1-4419-9890-3}
+  \item Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. \textit{Journal of the American Statistical Association, 22}(158), 209--212. \url{https://doi.org/10.1080/01621459.1927.10502953}
+  \item Young, J. (2020). \textit{Rain in Australia} [Conjunto de datos]. Kaggle. \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
+\end{list}}
 
 \end{document}
