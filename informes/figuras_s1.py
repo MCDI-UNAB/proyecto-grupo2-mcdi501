@@ -14,7 +14,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, MultipleLocator
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
@@ -39,6 +39,11 @@ def miles(valor, _=None):
     return f"{valor:,.0f}".replace(",", ".")
 
 
+def marca(valor, _=None):
+    """Marca de eje con coma decimal y sin ceros sobrantes."""
+    return f"{valor:g}".replace(".", ",").replace("-", "−")
+
+
 def guardar(figura, nombre):
     figura.savefig(SALIDA / nombre, metadata={"CreationDate": None})
     plt.close(figura)
@@ -53,6 +58,7 @@ def distribuciones(datos):
         valores = datos[variable].dropna()
         if barras:
             eje.hist(valores, bins=barras, color=AZUL, edgecolor="white", linewidth=0.3)
+            eje.yaxis.set_major_locator(MultipleLocator(5000))  # marcas en miles enteros
             eje.yaxis.set_major_formatter(FuncFormatter(lambda v, _: miles(v / 1000)))
         else:  # escala logarítmica para ver la cola de la lluvia
             eje.hist(valores, bins=30, color=AZUL, edgecolor="white", linewidth=0.3)
@@ -78,6 +84,8 @@ def frecuencias(datos):
         derecha = eje.secondary_yaxis("right", functions=(lambda p, t=total: p * t / 100000,
                                                          lambda n, t=total: n * 100000 / t))
         derecha.set_ylabel("Miles de registros")
+        for eje_y in (eje.yaxis, derecha.yaxis):
+            eje_y.set_major_formatter(FuncFormatter(marca))
         return conteos, total
 
     paneles = ["WindGustDir", "WindDir9am", "WindDir3pm"]
@@ -122,7 +130,8 @@ def correlaciones(datos):
     for borde in (len(matriz) - 1.5,):  # separa la fila y la columna del objetivo
         eje.axhline(borde, color="black", linewidth=0.8)
         eje.axvline(borde, color="black", linewidth=0.8)
-    figura.colorbar(mapa, ax=eje, label="r de Pearson", shrink=0.8)
+    figura.colorbar(mapa, ax=eje, label="r de Pearson", shrink=0.8,
+                    format=FuncFormatter(lambda v, _: coma(v)))
     guardar(figura, "correlaciones.pdf")
     print(matriz["RainTomorrow"].drop("RainTomorrow").sort_values(key=abs, ascending=False).round(3).to_string())
 
