@@ -15,8 +15,8 @@ Fuente: [`plantilla.tex`](plantilla.tex). Las figuras y la tabla de variables se
 
 ```bash
 python informes/figuras_s1.py
-cd informes && pdflatex plantilla.tex && pdflatex plantilla.tex
+cd informes && pdflatex plantilla.tex && pdflatex plantilla.tex && pdflatex plantilla.tex
 ```
 
-El PDF no debe pasar de 8 páginas. Una instalación completa de TeX ya trae lo necesario; con BasicTeX hay que agregar `tlmgr --usermode install enumitem titlesec xurl` (la primera vez, antes `tlmgr init-usertree`). Los archivos auxiliares de LaTeX no se suben al repositorio.
+Son tres pasadas: con dos, el índice puede quedar con páginas incorrectas. El PDF no debe pasar de 8 páginas. Una instalación completa de TeX ya trae lo necesario; con BasicTeX hay que agregar `tlmgr --usermode install enumitem titlesec xurl` (la primera vez, antes `tlmgr init-usertree`). Los archivos auxiliares de LaTeX no se suben al repositorio.
 
