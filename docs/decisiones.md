@@ -34,3 +34,27 @@ La base ya tiene faltantes en variables numéricas, y el apunte indica que en es
 
 - **Problema:** La naturaleza del proyecto exige carpetas diferenciadas y un archivo de resultados validados, mientras que el informe PDF ya entregado de la Sumativa 1 cita rutas como `notebooks/sumativa_1.ipynb` y `data/processed/`.
 - **Decisión:** mantener intactas todas las rutas de la Sumativa 1 (`notebooks/sumativa_1.ipynb`, `notebooks/s1_*.ipynb`, `data/processed/`, `src/calidad.py`) y crear la carpeta [`S2/`](../S2/README.md) en la raíz con [`S2/sumativa_2.ipynb`](../S2/sumativa_2.ipynb) y [`S2/resultados_validados.csv`](../S2/resultados_validados.csv), documentando la correspondencia en [`README.md`](../README.md).
+
+## 5. Decisiones metodológicas de la Sumativa 2
+
+Todas las rutinas de remuestreo y simulación se centralizan en [`src/remuestreo.py`](../src/remuestreo.py) con semilla fija `42` y procesamiento por lotes (`batch = 100`) para operar dentro de 8 GB de RAM (~112 MB por lote frente a ~11 GB sin lotes).
+
+- **(a) Parámetros del *bootstrap*:**
+  - **Tasa base de `RainTomorrow = Yes` (`22,42 %` / `22,418 %`):** se valida con `n_resamples = 2.000` para obtener intervalos empíricos que no dependan del supuesto de independencia del intervalo de Wilson.
+  - **Medias de `MaxTemp`, `Humidity3pm` y `Pressure3pm`:** se replican las mismas 3 variables continuas estimadas en S1 (mediante `scipy.stats.bootstrap(..., batch=100, method="percentile")`) para contrastar la estabilidad de sus IC al 95 % frente a *t* de Student.
+- **(b) Prueba para la permutación:**
+  - **Prueba principal:** diferencia de medias de `Humidity3pm` según `RainTomorrow` (`22,29` puntos porcentuales; `68,800 %` en `Yes` vs. `46,511 %` en `No`), elegida por ser el contraste continuo central de S1 (Welch $p < 0{,}001$, $d = 1{,}198$) y permitir validar su significancia sin asumir normalidad ni varianzas iguales.
+  - **Extensión opcional:** contraste por permutación de la asociación `RainToday` × `RainTomorrow` ($\chi^2$ de S1) si el tiempo de cómputo lo permite.
+- **(c) Correlaciones seleccionadas (5 pares):**
+  - **3 asociaciones con `RainTomorrow`:** `Sunshine` ($r = -0{,}451$), `Humidity3pm` ($r = +0{,}446$) y `Cloud3pm` ($r = +0{,}382$), por ser las señales vespertinas con mayor poder asociativo respecto a la lluvia del día siguiente.
+  - **2 pares explicativos colineales:** `MaxTemp`–`Temp3pm` ($r = +0{,}985$) y `Pressure9am`–`Pressure3pm` ($r = +0{,}961$), seleccionados por representar la mayor redundancia intra-día que condiciona la depuración de predictores.
+- **(d) Tipo de bloque para *bootstrap* y permutación (contraste frente al simple):**
+  - Dado que las observaciones diarias están correlacionadas en el espacio y en el tiempo, se contrasta el remuestreo simple (i.i.d.) con **dos definiciones explícitas de bloque**:
+    1. **Bloques por ubicación (`Location`, 49 estaciones):** captura la dependencia fija de cada estación meteorológica y su heterogeneidad climática/de instrumentación.
+    2. **Bloques por fecha (`AnioMes`, meses calendario):** captura la autocorrelación temporal de corto/mediano plazo y la estacionalidad mensual compartida entre estaciones.
+- **(e) Escenario de simulación Monte Carlo:**
+  - Se simulan `100.000` días sintéticos parametrizados con la tasa base de S1 (`22,418 %`) y las distribuciones normales de `Humidity3pm` por grupo (`Yes`: $\mu = 68{,}800$, $\sigma = 19{,}037$; `No`: $\mu = 46{,}511$, $\sigma = 18{,}489$), evaluando la regla óptima de aviso de lluvia bajo razones de costo $C_O / C_F \in \{1, 2, 4, 9\}$ y umbral $p^* = C_F / (C_F + C_O)$.
+- **(f) Técnicas de robustez:**
+  - **Correlación por rangos (Spearman) vs. Pearson:** permite verificar si la asimetría, los valores extremos o los faltantes alteran la fuerza y el orden de las asociaciones.
+  - **Bootstrap pareado por lotes (`batch = 100`):** cuantifica la estabilidad del intervalo de confianza de cada correlación.
+  - **Validación temporal prospectiva y por estación:** evalúa la regla `RainToday = Yes` en fechas posteriores ($\ge 2016$ frente a $\le 2015$) y por `Location`, resguardando la generalización frente a cambios temporales y cobertura desigual.
