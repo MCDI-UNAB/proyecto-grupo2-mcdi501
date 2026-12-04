@@ -12,5 +12,6 @@ Carpeta dedicada a los entregables de la **Sumativa 2** del proyecto (*Rain in A
 ## Dependencias internas
 
 - **Carga de datos:** `cargar_datos()` desde [`src/calidad.py`](../src/calidad.py) (verifica SHA-256 de `data/raw/weatherAUS.csv`).
-- **Insumos de Sumativa 1:** resúmenes agregados en [`data/processed/`](../data/processed/README.md) (`s1_estimaciones_ic95.csv`, `s1_pruebas_hipotesis.csv`, `calidad_variables.csv`).
+- **Remuestreo y simulación:** funciones compartidas en [`src/remuestreo.py`](../src/remuestreo.py) (`bootstrap_media`, `bootstrap_bloques_proporcion`, `prueba_permutacion_diferencia`, `permutacion_bloques_diferencia`, `estabilidad_correlacion_bootstrap`, `simular_escenarios_aviso`), con parámetro `batch` para cuidar la memoria RAM.
+- **Insumos de Sumativa 1:** resúmenes agregados en [`data/processed/`](../data/processed/README.md) (`s1_estimaciones_ic95.csv`, `s1_proporcion_raintomorrow_wilson.csv`, `s1_pruebas_hipotesis.csv`, `s1_grupos_welch_humidity3pm.csv`, `s1_correlaciones.csv`).
 - **Semilla fija:** `42`.

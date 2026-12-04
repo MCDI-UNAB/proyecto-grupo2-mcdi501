@@ -45,7 +45,7 @@ informes/         fuentes de los informes
 
 ### Sumativa 2
 
-[`S2/sumativa_2.ipynb`](S2/sumativa_2.ipynb) es el notebook principal de la Sumativa 2 y genera [`S2/resultados_validados.csv`](S2/resultados_validados.csv). Reutiliza [`src/calidad.py`](src/calidad.py) y los resúmenes de [`data/processed/`](data/processed/README.md). Los archivos de la Sumativa 1 permanecen en `notebooks/` y `data/processed/` sin moverse para preservar exactamente las rutas citadas en el informe PDF de la S1.
+[`S2/sumativa_2.ipynb`](S2/sumativa_2.ipynb) es el notebook principal de la Sumativa 2 y genera [`S2/resultados_validados.csv`](S2/resultados_validados.csv). Reutiliza [`src/calidad.py`](src/calidad.py), las funciones compartidas por lotes de [`src/remuestreo.py`](src/remuestreo.py) y los resúmenes de [`data/processed/`](data/processed/README.md). Los archivos de la Sumativa 1 permanecen en `notebooks/` y `data/processed/` sin moverse para preservar exactamente las rutas citadas en el informe PDF de la S1.
 
 ### Sumativa 1
 
