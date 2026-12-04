@@ -1,0 +1,9 @@
+Tipo_par,Variable 1,Variable 2,Pearson (r),N válido del par
+Explicativas,MaxTemp,Temp3pm,0.985,141589
+Explicativas,Pressure9am,Pressure3pm,0.961,130171
+Explicativas,MinTemp,Temp9am,0.902,143382
+Explicativas,MaxTemp,Temp9am,0.887,143306
+Explicativas,Temp9am,Temp3pm,0.861,141213
+Objetivo,Sunshine,RainTomorrow,-0.451,74377
+Objetivo,Humidity3pm,RainTomorrow,0.446,138583
+Objetivo,Cloud3pm,RainTomorrow,0.382,85099

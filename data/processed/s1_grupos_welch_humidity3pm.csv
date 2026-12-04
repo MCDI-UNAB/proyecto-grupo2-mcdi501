@@ -1,0 +1,3 @@
+Variable,Grupo_RainTomorrow,N,Media,Desviación estándar,Asimetría,Diferencia_Yes_menos_No,IC95_Welch_inf,IC95_Welch_sup
+Humidity3pm,Yes,30913,68.800,19.037,-0.515,22.289,22.050,22.529
+Humidity3pm,No,107670,46.511,18.489,-0.040,22.289,22.050,22.529
