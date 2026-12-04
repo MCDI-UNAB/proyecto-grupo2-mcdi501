@@ -29,3 +29,8 @@ La base ya tiene faltantes en variables numéricas, y el apunte indica que en es
 - **Significancia:** α = 0,05, nivel convencional para un análisis exploratorio; limita a 5 % la probabilidad de rechazar una H₀ verdadera si se cumplen los supuestos. Con más de 138.000 registros por prueba, la conclusión se apoya además en el tamaño del efecto.
 - **Supuestos a verificar:** en Welch, que la aproximación normal de las medias sea razonable por el tamaño de los grupos y su asimetría; en χ², frecuencias esperadas de al menos 5. En ambas, independencia entre observaciones.
 - **Limitaciones:** los días consecutivos y las ubicaciones cercanas pueden estar correlacionados. Las pruebas se eligieron después de explorar estos mismos datos, por lo que se interpretan como exploratorias.
+
+## 4. Estructura del repositorio para Sumativa 2
+
+- **Problema:** el enunciado de la Sumativa 2 solicita carpetas diferenciadas y un archivo de resultados validados, mientras que el informe PDF ya entregado de la Sumativa 1 cita rutas como `notebooks/sumativa_1.ipynb` y `data/processed/`.
+- **Decisión:** mantener intactas todas las rutas de la Sumativa 1 (`notebooks/sumativa_1.ipynb`, `notebooks/s1_*.ipynb`, `data/processed/`, `src/calidad.py`) y crear la carpeta [`S2/`](../S2/README.md) en la raíz con [`S2/sumativa_2.ipynb`](../S2/sumativa_2.ipynb) y [`S2/resultados_validados.csv`](../S2/resultados_validados.csv), documentando la correspondencia en [`README.md`](../README.md).
