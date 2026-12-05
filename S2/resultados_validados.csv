@@ -12,8 +12,11 @@ Sin bloques,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap de la prop
 AnioMes,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap por bloques,142193,10000,22.418,21.497,23.334,21.498,23.335,Bloques=113 | S1 Wilson: 22.418 % [22.202; 22.636],,,
 Location,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap por bloques,142193,10000,22.418,20.549,24.196,20.53,24.179,Bloques=49 | S1 Wilson: 22.418 % [22.202; 22.636],,,
 Sin bloques,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
-Location,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=49 | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
-AnioMes,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=113 | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+AnioMes,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=113 | Media nula=+1.10 pp | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+Location,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=49 | Media nula=+3.66 pp | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+Sin bloques,Criterio 2: Permutación,RainToday x RainTomorrow (Chi2),Permutación exacta de chi-cuadrado 2x2,140787,10000,13801.289,,,,,"S1 Chi2 sin Yates: p < 0,001; V de Cramér = 0,313",0.0001,0.313,
+AnioMes,Criterio 2: Permutación,RainToday x RainTomorrow (Chi2),Permutación exacta de chi-cuadrado 2x2,140787,10000,13801.289,,,,,"Bloques=113 | Media nula=24.30 | S1 Chi2 sin Yates: p < 0,001; V de Cramér = 0,313",0.0001,0.313,
+Location,Criterio 2: Permutación,RainToday x RainTomorrow (Chi2),Permutación exacta de chi-cuadrado 2x2,140787,10000,13801.289,,,,,"Bloques=49 | Media nula=89.47 | S1 Chi2 sin Yates: p < 0,001; V de Cramér = 0,313",0.0001,0.313,
 Global (pareado),Criterio 3: Estabilidad de correlación,MaxTemp ~ Temp3pm,Bootstrap pareado de Pearson,141589,10000,0.985,0.984,0.985,0.984,0.985,S1 r=0.985 | S2 Spearman=0.984,,,0.984
 Global (pareado),Criterio 3: Estabilidad de correlación,Pressure9am ~ Pressure3pm,Bootstrap pareado de Pearson,130171,10000,0.961,0.961,0.962,0.961,0.962,S1 r=0.961 | S2 Spearman=0.960,,,0.96
 Global (pareado),Criterio 3: Estabilidad de correlación,Sunshine ~ RainTomorrow,Bootstrap pareado de Pearson,74377,10000,-0.451,-0.457,-0.445,-0.457,-0.445,S1 r=-0.451 | S2 Spearman=-0.438,,,-0.438

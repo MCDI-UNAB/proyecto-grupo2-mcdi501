@@ -217,6 +217,72 @@ def permutacion_bloques_diferencia(
     }
 
 
+def permutacion_chi2_independencia(
+    df: pd.DataFrame,
+    col_fila: str = "RainToday",
+    col_col: str = "RainTomorrow",
+    valor_pos: str = "Yes",
+    col_bloque: str | None = None,
+    n_perm: int = N_REMUESTRAS,
+    semilla: int = SEMILLA_DEFECTO,
+) -> dict:
+    """Prueba de permutación exacta (global o intra-bloque) para chi-cuadrado 2x2 sin Yates."""
+    cols = [col_fila, col_col] + ([col_bloque] if col_bloque else [])
+    sub = df[cols].dropna()
+    x = (sub[col_fila] == valor_pos).to_numpy()
+    y = (sub[col_col] == valor_pos).to_numpy()
+
+    n = len(sub)
+    r1 = int(x.sum())
+    c1 = int(y.sum())
+    o11 = float(np.sum(x & y))
+    nf, r1f, c1f = float(n), float(r1), float(c1)
+    denom = r1f * (nf - r1f) * c1f * (nf - c1f)
+
+    def _chi2(k_vals: np.ndarray | float) -> np.ndarray | float:
+        kf = np.asarray(k_vals, dtype=float)
+        det = kf * (nf - r1f - c1f + kf) - (r1f - kf) * (c1f - kf)
+        return nf * (det**2) / denom
+
+    rng = np.random.default_rng(semilla)
+    if col_bloque is None:
+        k_perm = rng.hypergeometric(c1, n - c1, r1, size=n_perm)
+        n_bloques = None
+    else:
+        agrup = (
+            sub.assign(_x=x, _y=y)
+            .groupby(col_bloque, observed=True)[["_x", "_y"]]
+            .agg(["sum", "count"])
+        )
+        r1_b = agrup[("_x", "sum")].to_numpy(dtype=int)
+        c1_b = agrup[("_y", "sum")].to_numpy(dtype=int)
+        n_b = agrup[("_x", "count")].to_numpy(dtype=int)
+        n_bloques = len(agrup)
+        k_perm = np.zeros(n_perm, dtype=float)
+        for rb, cb, nb_i in zip(r1_b, c1_b, n_b):
+            if rb == 0 or cb == 0:
+                continue
+            if cb == nb_i:
+                k_perm += rb
+            else:
+                k_perm += rng.hypergeometric(cb, nb_i - cb, rb, size=n_perm)
+
+    distribucion = np.asarray(_chi2(k_perm), dtype=float)
+    chi2_obs = float(_chi2(o11))
+    excedencias = int(np.sum(distribucion >= chi2_obs))
+    resultado = {
+        "n_valido": int(n),
+        "chi2_obs": chi2_obs,
+        "excedencias": excedencias,
+        "valor_p": float((excedencias + 1) / (n_perm + 1)),
+        "n_permutaciones": int(n_perm),
+        "distribucion": distribucion,
+    }
+    if n_bloques is not None:
+        resultado["n_bloques"] = int(n_bloques)
+    return resultado
+
+
 def _pearson_de_sumas(n, sx, sy, sxx, syy, sxy):
     """Correlación de Pearson a partir de sumas."""
     return (n * sxy - sx * sy) / np.sqrt((n * sxx - sx**2) * (n * syy - sy**2))
