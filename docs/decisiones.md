@@ -37,11 +37,11 @@ La base ya tiene faltantes en variables numéricas, y el apunte indica que en es
 
 ## 5. Decisiones metodológicas de la Sumativa 2
 
-Todas las rutinas de remuestreo y simulación se centralizan en [`src/remuestreo.py`](../src/remuestreo.py) con semilla fija `42` y procesamiento por lotes (`batch = 100`) para operar dentro de 8 GB de RAM (~112 MB por lote frente a ~11 GB sin lotes).
+Todas las rutinas de remuestreo y simulación se centralizan en [`src/remuestreo.py`](../src/remuestreo.py) con semilla fija `42` y `10.000` remuestras o permutaciones, procesadas por lotes o con datos agregados para limitar el uso de memoria. Los intervalos *bootstrap* se calculan por los métodos percentil y BCa.
 
 - **(a) Parámetros del *bootstrap*:**
-  - **Tasa base de `RainTomorrow = Yes` (`22,42 %` / `22,418 %`):** se valida con `n_resamples = 2.000` para obtener intervalos empíricos que no dependan del supuesto de independencia del intervalo de Wilson.
-  - **Medias de `MaxTemp`, `Humidity3pm` y `Pressure3pm`:** se replican las mismas 3 variables continuas estimadas en S1 (mediante `scipy.stats.bootstrap(..., batch=100, method="percentile")`) para contrastar la estabilidad de sus IC al 95 % frente a *t* de Student.
+  - **Tasa base de `RainTomorrow = Yes` (`22,42 %` / `22,418 %`):** se valida con `10.000` remuestras, simples y por bloques, para obtener intervalos empíricos que no dependan del supuesto de independencia del intervalo de Wilson.
+  - **Medias de `MaxTemp`, `Humidity3pm` y `Pressure3pm`:** se replican las mismas 3 variables continuas estimadas en S1 (mediante `bootstrap_media`, con IC percentil y BCa) para contrastar la estabilidad de sus IC al 95 % frente a *t* de Student.
 - **(b) Prueba para la permutación:**
   - **Prueba principal:** diferencia de medias de `Humidity3pm` según `RainTomorrow` (`22,29` puntos porcentuales; `68,800 %` en `Yes` vs. `46,511 %` en `No`), elegida por ser el contraste continuo central de S1 (Welch $p < 0{,}001$, $d = 1{,}198$) y permitir validar su significancia sin asumir normalidad ni varianzas iguales.
   - **Extensión opcional:** contraste por permutación de la asociación `RainToday` × `RainTomorrow` ($\chi^2$ de S1) si el tiempo de cómputo lo permite.
@@ -56,5 +56,5 @@ Todas las rutinas de remuestreo y simulación se centralizan en [`src/remuestreo
   - Se simulan `100.000` días sintéticos parametrizados con la tasa base de S1 (`22,418 %`) y las distribuciones normales de `Humidity3pm` por grupo (`Yes`: $\mu = 68{,}800$, $\sigma = 19{,}037$; `No`: $\mu = 46{,}511$, $\sigma = 18{,}489$), evaluando la regla óptima de aviso de lluvia bajo razones de costo $C_O / C_F \in \{1, 2, 4, 9\}$ y umbral $p^* = C_F / (C_F + C_O)$.
 - **(f) Técnicas de robustez:**
   - **Correlación por rangos (Spearman) vs. Pearson:** permite verificar si la asimetría, los valores extremos o los faltantes alteran la fuerza y el orden de las asociaciones.
-  - **Bootstrap pareado por lotes (`batch = 100`):** cuantifica la estabilidad del intervalo de confianza de cada correlación.
+  - **Bootstrap pareado:** cuantifica la estabilidad del intervalo de confianza de cada correlación.
   - **Validación temporal prospectiva y por estación:** evalúa la regla `RainToday = Yes` en fechas posteriores ($\ge 2016$ frente a $\le 2015$) y por `Location`, resguardando la generalización frente a cambios temporales y cobertura desigual.

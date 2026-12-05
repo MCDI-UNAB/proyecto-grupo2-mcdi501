@@ -10,7 +10,7 @@ Estadística Computacional para la Toma de Decisiones (MCDI501) · Magíster en 
 |---|---|
 | Formativa 1 | 27 nov 2026 |
 | Sumativa 1 | 2 dic 2026 |
-| Sumativa 2 | 6 dic 2026 |
+| Sumativa 2 | 9 dic 2026 |
 | Sumativa 3 | 13 dic 2026 |
 
 ## Datos
@@ -45,11 +45,11 @@ informes/         fuentes de los informes
 
 ### Sumativa 2
 
-[`S2/sumativa_2.ipynb`](S2/sumativa_2.ipynb) es el notebook principal de la Sumativa 2 y genera [`S2/resultados_validados.csv`](S2/resultados_validados.csv). Reutiliza [`src/calidad.py`](src/calidad.py), las funciones compartidas por lotes de [`src/remuestreo.py`](src/remuestreo.py) y los resúmenes de [`data/processed/`](data/processed/README.md). Los archivos de la Sumativa 1 permanecen en `notebooks/` y `data/processed/` sin moverse para preservar exactamente las rutas citadas en el informe PDF de la S1.
+[`S2/sumativa_2.ipynb`](S2/sumativa_2.ipynb) es el notebook principal de la Sumativa 2 y genera [`S2/resultados_validados.csv`](S2/resultados_validados.csv). Reutiliza [`src/calidad.py`](src/calidad.py), las funciones compartidas de [`src/remuestreo.py`](src/remuestreo.py) y los resúmenes de [`data/processed/`](data/processed/README.md). Los archivos de la Sumativa 1 permanecen en `notebooks/` y `data/processed/` sin moverse para preservar exactamente las rutas citadas en el informe PDF de la S1.
 
 ### Sumativa 1
 
-[`notebooks/sumativa_1.ipynb`](notebooks/sumativa_1.ipynb) es el notebook que se entrega: carga y calidad, análisis exploratorio, estimación e intervalos, pruebas de hipótesis e interpretación para la decisión bajo incertidumbre. Se ejecuta de principio a fin con «Restart Kernel and Run All Cells» y genera los cinco resúmenes de [`data/processed/`](data/processed/README.md).
+[`notebooks/sumativa_1.ipynb`](notebooks/sumativa_1.ipynb) es el notebook que se entrega: carga y calidad, análisis exploratorio, estimación e intervalos, pruebas de hipótesis e interpretación para la decisión bajo incertidumbre. Se ejecuta de principio a fin con «Restart Kernel and Run All Cells» y genera sus resúmenes en [`data/processed/`](data/processed/README.md). Los tres resúmenes adicionales que usa la Sumativa 2 se generan con `python -m src.exportar_s1`.
 
 ### Cuadernos de trabajo por análisis
 
