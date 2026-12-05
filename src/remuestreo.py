@@ -121,6 +121,32 @@ def bootstrap_bloques_proporcion(
     }
 
 
+def bootstrap_bloques_media(
+    df: pd.DataFrame,
+    col_var: str,
+    col_bloque: str = "Location",
+    n_resamples: int = N_REMUESTRAS,
+    nivel_confianza: float = 0.95,
+    semilla: int = SEMILLA_DEFECTO,
+) -> dict:
+    """Bootstrap por bloques de una media: se remuestrean bloques completos."""
+    sub = df[[col_var, col_bloque]].dropna()
+    agrupado = sub.groupby(col_bloque, observed=True)[col_var].agg(["sum", "count"]).to_numpy(dtype=float)
+    sumas, totales = agrupado[:, 0], agrupado[:, 1]
+    n_bloques = len(agrupado)
+    rng = np.random.default_rng(semilla)
+
+    idx = rng.integers(0, n_bloques, size=(n_resamples, n_bloques))
+    distribucion = sumas[idx].sum(axis=1) / totales[idx].sum(axis=1)
+    jackknife = (sumas.sum() - sumas) / (totales.sum() - totales)
+    estimacion = sumas.sum() / totales.sum()
+    return {
+        "n_valido": int(len(sub)),
+        "n_bloques": int(n_bloques),
+        **_intervalos(distribucion, estimacion, jackknife, nivel_confianza),
+    }
+
+
 def _p_bilateral(distribucion: np.ndarray, observado: float) -> float:
     """Valor p bilateral con corrección +1; su mínimo es 1 / (permutaciones + 1)."""
     extremos = np.sum(np.abs(distribucion) >= abs(observado))
