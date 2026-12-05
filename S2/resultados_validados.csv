@@ -1,1 +1,21 @@
-bloque,analisis,variable_o_regla,metodo,n_valido,estimacion,ic95_inf,ic95_sup,valor_p,tamano_efecto,nota
+bloque,analisis,variable_o_regla,metodo,n_valido,n_remuestras,estimacion,ic95_inf,ic95_sup,ic95_bca_inf,ic95_bca_sup,nota,valor_p,tamano_efecto,spearman
+Sin bloques,Criterio 1: Bootstrap,MaxTemp,Bootstrap de la media,144199,10000,23.221,23.185,23.258,23.185,23.258,S1 t de Student: 23.221 [23.185; 23.258],,,
+Sin bloques,Criterio 1: Bootstrap,Humidity3pm,Bootstrap de la media,140953,10000,51.539,51.43,51.648,51.43,51.648,S1 t de Student: 51.539 [51.431; 51.648],,,
+Sin bloques,Criterio 1: Bootstrap,Pressure3pm,Bootstrap de la media,130432,10000,1015.256,1015.217,1015.294,1015.217,1015.294,S1 t de Student: 1015.256 [1015.218; 1015.294],,,
+Sin bloques,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap de la proporción,142193,10000,22.418,22.204,22.637,22.202,22.636,S1 Wilson: 22.418 % [22.202; 22.636],,,
+Location,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap por bloques,142193,10000,22.418,20.549,24.196,20.53,24.179,Bloques=49 | S1 Wilson: 22.418 % [22.202; 22.636],,,
+AnioMes,Criterio 1: Bootstrap,P(RainTomorrow = Yes) (%),Bootstrap por bloques,142193,10000,22.418,21.497,23.334,21.498,23.335,Bloques=113 | S1 Wilson: 22.418 % [22.202; 22.636],,,
+Sin bloques,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+Location,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=49 | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+AnioMes,Criterio 2: Permutación,Humidity3pm (Yes - No),Permutación bilateral de la diferencia de medias,138583,10000,22.289,,,,,"Bloques=113 | S1 Welch: p < 0,001; d de Cohen = 1,198",0.0001,1.198,
+Global (pareado),Criterio 3: Estabilidad de correlación,MaxTemp ~ Temp3pm,Bootstrap pareado de Pearson,141589,10000,0.985,0.984,0.985,0.984,0.985,S1 r=0.985 | S2 Spearman=0.984,,,0.984
+Global (pareado),Criterio 3: Estabilidad de correlación,Pressure9am ~ Pressure3pm,Bootstrap pareado de Pearson,130171,10000,0.961,0.961,0.962,0.961,0.962,S1 r=0.961 | S2 Spearman=0.960,,,0.96
+Global (pareado),Criterio 3: Estabilidad de correlación,Sunshine ~ RainTomorrow,Bootstrap pareado de Pearson,74377,10000,-0.451,-0.457,-0.445,-0.457,-0.445,S1 r=-0.451 | S2 Spearman=-0.438,,,-0.438
+Global (pareado),Criterio 3: Estabilidad de correlación,Humidity3pm ~ RainTomorrow,Bootstrap pareado de Pearson,138583,10000,0.446,0.442,0.45,0.442,0.45,S1 r=0.446 | S2 Spearman=0.431,,,0.431
+Global (pareado),Criterio 3: Estabilidad de correlación,Cloud3pm ~ RainTomorrow,Bootstrap pareado de Pearson,85099,10000,0.382,0.376,0.387,0.376,0.387,S1 r=0.382 | S2 Spearman=0.394,,,0.394
+Simulación,Criterio 4: Monte Carlo,Aviso con C_O/C_F = 1,Costo medio por día simulado,,100000,0.1866,,,,,EE=0.0012 | avisos=11.26 % | anticipados=33.45 % | falsas alarmas=33.53 %,,,
+Simulación,Criterio 4: Monte Carlo,Aviso con C_O/C_F = 2,Costo medio por día simulado,,100000,0.3087,,,,,EE=0.0020 | avisos=23.04 % | anticipados=55.0 % | falsas alarmas=46.62 %,,,
+Simulación,Criterio 4: Monte Carlo,Aviso con C_O/C_F = 4,Costo medio por día simulado,,100000,0.4558,,,,,EE=0.0030 | avisos=40.94 % | anticipados=75.85 % | falsas alarmas=58.57 %,,,
+Simulación,Criterio 4: Monte Carlo,Aviso con C_O/C_F = 9,Costo medio por día simulado,,100000,0.6173,,,,,EE=0.0039 | avisos=65.88 % | anticipados=91.85 % | falsas alarmas=68.82 %,,,
+Hasta 2015,Criterio 5: Validación temporal prospectiva,P(RainTomorrow=Yes | RainToday=Yes) (%),Corte temporal por año,115077,,46.74,,,,,Si RainToday=No: 14.99 % | Diferencia: 31.75 pp,,31.75,
+Desde 2016 (fechas posteriores),Criterio 5: Validación temporal prospectiva,P(RainTomorrow=Yes | RainToday=Yes) (%),Corte temporal por año,25710,,44.94,,,,,Si RainToday=No: 16.07 % | Diferencia: 28.88 pp,,28.88,
