@@ -1,0 +1,2 @@
+Parámetro,N válido,N faltante,Casos Yes,Proporción (%),Error estándar (%),Límite inferior (%),Límite superior (%),Nivel de confianza,Método
+P(RainTomorrow = Yes),142193,3267,31877,22.418,0.111,22.202,22.636,0.95,Wilson bilateral

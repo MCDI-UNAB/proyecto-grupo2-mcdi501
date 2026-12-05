@@ -33,14 +33,19 @@ jupyter lab
 
 ```text
 data/raw/         archivo fuente (raw); solo se versiona su README
-data/processed/   salidas que reutilizan las siguientes sumativas
-notebooks/        notebooks de cada entrega
+data/processed/   salidas de S1 que reutilizan las siguientes sumativas
+notebooks/        notebooks de Formativa 1 y Sumativa 1 (rutas citadas en el PDF de S1)
+S2/               entregables de la Sumativa 2 (sumativa_2.ipynb y resultados_validados.csv)
 src/              funciones que usan los notebooks
 docs/             decisiones del grupo y ficha descriptiva
 informes/         fuentes de los informes
 ```
 
 ## Notebooks y trazabilidad
+
+### Sumativa 2
+
+[`S2/sumativa_2.ipynb`](S2/sumativa_2.ipynb) es el notebook principal de la Sumativa 2 y genera [`S2/resultados_validados.csv`](S2/resultados_validados.csv). Reutiliza [`src/calidad.py`](src/calidad.py), las funciones compartidas por lotes de [`src/remuestreo.py`](src/remuestreo.py) y los resúmenes de [`data/processed/`](data/processed/README.md). Los archivos de la Sumativa 1 permanecen en `notebooks/` y `data/processed/` sin moverse para preservar exactamente las rutas citadas en el informe PDF de la S1.
 
 ### Sumativa 1
 
