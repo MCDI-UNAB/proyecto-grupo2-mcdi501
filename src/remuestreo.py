@@ -337,20 +337,23 @@ def simular_escenarios_aviso(
     razones_costo: tuple[int, ...] = (1, 2, 4, 9),
     paso: int = 1_000,
     semilla: int = SEMILLA_DEFECTO,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+    *,
+    devolver_dias: bool = False,
+) -> tuple[pd.DataFrame, pd.DataFrame] | tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Simulación Monte Carlo de decisiones de aviso bajo distintos costos C_O / C_F.
 
     Devuelve la tabla de resultados y la convergencia del costo medio de cada
     razón (estimador acumulado y su error estándar cada ``paso`` iteraciones).
+    Con ``devolver_dias=True``, también devuelve los días usados por la regla.
     """
     rng = np.random.default_rng(semilla)
     llueve = rng.random(n_dias) < tasa_base
-    humedad = np.where(
+    humedad_bruta = np.where(
         llueve,
         rng.normal(media_si, sd_si, size=n_dias),
         rng.normal(media_no, sd_no, size=n_dias),
     )
-    humedad = np.clip(humedad, 0.0, 100.0)
+    humedad = np.clip(humedad_bruta, 0.0, 100.0)
 
     # Probabilidad posterior aproximada bajo modelo normal homocedástico/heterocedástico
     log_verosim_si = -0.5 * ((humedad - media_si) / sd_si) ** 2 - np.log(sd_si)
@@ -387,4 +390,14 @@ def simular_escenarios_aviso(
             "falsas_alarmas_pct_avisos": round(100.0 * fp / max(vp + fp, 1), 2),
             "costo_medio_relativo": round(costo_esperado, 4),
         })
-    return pd.DataFrame(filas), pd.concat(convergencia, ignore_index=True)
+    resultados = pd.DataFrame(filas)
+    trayectoria = pd.concat(convergencia, ignore_index=True)
+    if devolver_dias:
+        dias = pd.DataFrame({
+            "llueve_manana": llueve,
+            "humedad_bruta": humedad_bruta,
+            "humedad": humedad,
+            "prob_humedad": prob_posterior,
+        })
+        return resultados, trayectoria, dias
+    return resultados, trayectoria
