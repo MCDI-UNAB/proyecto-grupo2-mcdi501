@@ -8,6 +8,7 @@ Carpeta dedicada a los entregables de la **Sumativa 2** del proyecto (*Rain in A
 |---|---|
 | [`sumativa_2.ipynb`](sumativa_2.ipynb) | Notebook principal reproducible de la Sumativa 2 (remuestreo *bootstrap*, pruebas de permutación, estabilidad/robustez, simulación y validación temporal/espacial) |
 | [`resultados_validados.csv`](resultados_validados.csv) | Tabla consolidada de resultados validados generada por `sumativa_2.ipynb` |
+| [`reporte_resultados_validados.md`](reporte_resultados_validados.md) | Parámetros validados, correlaciones estables, observaciones influyentes y recomendaciones para la Sumativa 3, generado por `sumativa_2.ipynb` |
 | [`figuras/`](figuras/) | Figuras en PDF y PNG generadas por `sumativa_2.ipynb` para reutilizar en el informe |
 
 ## Dependencias internas

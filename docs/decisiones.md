@@ -44,17 +44,22 @@ Todas las rutinas de remuestreo y simulación se centralizan en [`src/remuestreo
   - **Medias de `MaxTemp`, `Humidity3pm` y `Pressure3pm`:** se replican las mismas 3 variables continuas estimadas en S1 (mediante `bootstrap_media`, con IC percentil y BCa) para contrastar la estabilidad de sus IC al 95 % frente a *t* de Student.
 - **(b) Prueba para la permutación:**
   - **Prueba principal:** diferencia de medias de `Humidity3pm` según `RainTomorrow` (`22,29` puntos porcentuales; `68,800 %` en `Yes` vs. `46,511 %` en `No`), elegida por ser el contraste continuo central de S1 (Welch $p < 0{,}001$, $d = 1{,}198$) y permitir validar su significancia sin asumir normalidad ni varianzas iguales.
-  - **Extensión opcional:** contraste por permutación de la asociación `RainToday` × `RainTomorrow` ($\chi^2$ de S1) si el tiempo de cómputo lo permite.
+  - **Contraste adicional:** permutación de la asociación `RainToday` × `RainTomorrow` ($\chi^2$ de S1), global y dentro de bloques.
+  - **Esquemas:** permutación global y permutación dentro de la clave conjunta `Location` × `AnioMes` (4.685 bloques), que conserva los conteos de `Yes` y `No` de cada estación y mes.
 - **(c) Correlaciones seleccionadas (5 pares):**
   - **3 asociaciones con `RainTomorrow`:** `Sunshine` ($r = -0{,}451$), `Humidity3pm` ($r = +0{,}446$) y `Cloud3pm` ($r = +0{,}382$), por ser las señales vespertinas con mayor poder asociativo respecto a la lluvia del día siguiente.
   - **2 pares explicativos colineales:** `MaxTemp`–`Temp3pm` ($r = +0{,}985$) y `Pressure9am`–`Pressure3pm` ($r = +0{,}961$), seleccionados por representar la mayor redundancia intra-día que condiciona la depuración de predictores.
 - **(d) Tipo de bloque para *bootstrap* y permutación (contraste frente al simple):**
-  - Dado que las observaciones diarias están correlacionadas en el espacio y en el tiempo, se contrasta el remuestreo simple (i.i.d.) con **dos definiciones explícitas de bloque**:
+  - Dado que las observaciones diarias están correlacionadas en el espacio y en el tiempo, el *bootstrap* de las medias y de la proporción contrasta el remuestreo simple (i.i.d.) con **dos definiciones explícitas de bloque**:
     1. **Bloques por ubicación (`Location`, 49 estaciones):** captura la dependencia fija de cada estación meteorológica y su heterogeneidad climática/de instrumentación.
     2. **Bloques por fecha (`AnioMes`, meses calendario):** captura la autocorrelación temporal de corto/mediano plazo y la estacionalidad mensual compartida entre estaciones.
 - **(e) Escenario de simulación Monte Carlo:**
-  - Se simulan `100.000` días sintéticos parametrizados con la tasa base de S1 (`22,418 %`) y las distribuciones normales de `Humidity3pm` por grupo (`Yes`: $\mu = 68{,}800$, $\sigma = 19{,}037$; `No`: $\mu = 46{,}511$, $\sigma = 18{,}489$), evaluando la regla óptima de aviso de lluvia bajo razones de costo $C_O / C_F \in \{1, 2, 4, 9\}$ y umbral $p^* = C_F / (C_F + C_O)$.
+  - Se simulan `100.000` días sintéticos parametrizados con la tasa base de S1 (`22,418 %`), las probabilidades de lluvia según `RainToday` (`46,41 %` y `15,19 %`) y las distribuciones normales de `Humidity3pm` por grupo (`Yes`: $\mu = 68{,}800$, $\sigma = 19{,}037$; `No`: $\mu = 46{,}511$, $\sigma = 18{,}489$).
+  - Se comparan cuatro reglas de aviso (no avisar nunca, avisar si llovió hoy, umbral según `RainToday` y umbral según humedad) bajo razones de costo $C_O / C_F \in \{1, 2, 4, 9\}$ y umbral $p^* = C_F / (C_F + C_O)$. La convergencia se evalúa con el costo medio acumulado de la regla de humedad y su error estándar.
 - **(f) Técnicas de robustez:**
+  - **Jackknife por ubicación:** recalcula la diferencia de humedad excluyendo una estación por vez.
+  - **Valores extremos:** compara `Rainfall` y `Evaporation` con y sin los valores sobre $Q_3 + 1{,}5\,RIC$.
+  - **Welch frente a Mann–Whitney:** contrasta la diferencia de humedad con una prueba basada en rangos.
   - **Correlación por rangos (Spearman) vs. Pearson:** permite verificar si la asimetría, los valores extremos o los faltantes alteran la fuerza y el orden de las asociaciones.
   - **Bootstrap pareado:** cuantifica la estabilidad del intervalo de confianza de cada correlación.
   - **Validación temporal prospectiva y por estación:** evalúa la regla `RainToday = Yes` en fechas posteriores ($\ge 2016$ frente a $\le 2015$) y por `Location`, resguardando la generalización frente a cambios temporales y cobertura desigual.
