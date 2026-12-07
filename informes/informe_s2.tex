@@ -125,23 +125,30 @@ BCa por estación             & [22,151; 24,245] & [48,388; 54,506] & [1.014,550
 
 \begin{figure}[!htbp]
 \centering
+\includegraphics[width=\textwidth]{../S2/figuras/informe_fig0_bootstrap_simple.pdf}
+\caption{Distribución \textit{bootstrap} simple (10.000 remuestras) de los cuatro parámetros, con los intervalos del 95\,\% de la S1, percentil y BCa. Las tres líneas casi coinciden.}
+\label{fig:bootsimple}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
 \includegraphics[width=\textwidth]{../S2/figuras/informe_fig1_bootstrap.pdf}
-\caption{(a) Distribución \textit{bootstrap} de la media de \texttt{Humidity3pm} bajo cada esquema; la banda gris es el intervalo de la S1. (b) Amplitud del intervalo BCa por bloques en veces la del intervalo de la S1. Las distribuciones de los demás parámetros están en la sección 1 del notebook.}
+\caption{(a) Distribución \textit{bootstrap} de la media de \texttt{Humidity3pm} bajo cada esquema; la banda gris es el intervalo de la S1. (b) Amplitud del intervalo BCa por bloques en veces la del intervalo de la S1.}
 \label{fig:boot}
 \end{figure}
 
-\textbf{Concordancia.} Con remuestreo simple, el \textit{bootstrap} reproduce la S1: los extremos difieren en a lo más 0,002 unidades, los errores estándar en una razón de 1,00 a 1,01 y los métodos percentil y BCa son prácticamente iguales (distribuciones casi simétricas). Esto no valida los intervalos clásicos frente a la dependencia: con $n$ entre 130.432 y 144.199 ambos métodos se aproximan bien y comparten el supuesto de filas independientes.
+\textbf{Concordancia.} Con remuestreo simple, el \textit{bootstrap} reproduce la S1 (Figura~\ref{fig:bootsimple}): los extremos difieren en a lo más 0,002 unidades, los errores estándar en una razón de 1,00 a 1,01 y los métodos percentil y BCa son prácticamente iguales (distribuciones casi simétricas). Esta coincidencia no valida los intervalos clásicos frente a la dependencia: con $n$ entre 130.432 y 144.199, $t$ y Wilson se aproximan bien, y el \textit{bootstrap} simple comparte con ellos el supuesto de filas independientes.
 
 \textbf{Discrepancias.} Al remuestrear bloques, la incertidumbre aumenta mucho (Figura~\ref{fig:boot}b): la amplitud del intervalo es entre 4,2 y 28,5 veces la de la S1. En \texttt{Humidity3pm}, el error estándar pasa de 0,055 a 0,522 por meses y a 1,540 por estaciones. La tasa de lluvia, de 22,202 a 22,636\,\% en la S1, queda entre 21,498 y 23,335\,\% por meses y entre 20,530 y 24,179\,\% por estaciones. Con solo 49 bloques, BCa corrige asimetrías que el percentil no recoge: en \texttt{Pressure3pm} el límite inferior baja de 1.014,687 a 1.014,550~hPa y en \texttt{Humidity3pm} ambos límites bajan unos 0,06 puntos. Por meses, ambos métodos difieren a lo más 0,011.
 
 \textbf{Confiabilidad.} Los intervalos de la S1 y el \textit{bootstrap} simple subestiman la incertidumbre de días y estaciones correlacionados; la tasa base no debe darse por conocida con un margen de $\pm$0,22 puntos. El \textit{bootstrap} por bloques es más realista, aunque por estación ignora la correlación entre estaciones cercanas y por mes trata meses contiguos como independientes.
 
 \section{Validación de pruebas de hipótesis mediante permutación}
-Se valida la \textbf{prueba~1 de la S1}: la diferencia de 22,289 puntos porcentuales en la humedad de las 15:00 entre días seguidos de lluvia y secos ($t$ de Welch con $t=182{,}608$, $p<0{,}001$, $d=1{,}198$; Welch, 1947). Se permutan las etiquetas de \texttt{RainTomorrow} 10.000 veces, de dos formas: \textbf{global} y \textbf{dentro de cada combinación de estación y mes} (4.685 bloques), que conserva los días con y sin lluvia de cada bloque. El valor $p$ bilateral es $(b+1)/(B+1)$, con $b$ permutaciones al menos tan extremas como la observada, y su mínimo es 1/10.001 (Phipson \& Smyth, 2010). Como contraste adicional se permuta el $\chi^2$ de la \textbf{prueba~2} ($\chi^2=13.801{,}289$, $V=0{,}313$), global, por mes y por estación.
+Se valida la \textbf{prueba~1 de la S1}: la diferencia de 22,289 puntos porcentuales en la humedad de las 15:00 entre días seguidos de lluvia y secos ($t$ de Welch con $t=182{,}608$, $p<0{,}001$, $d=1{,}198$; Welch, 1947). Se permutan las etiquetas de \texttt{RainTomorrow} 10.000 veces, de dos formas: \textbf{global} y \textbf{dentro de cada combinación de estación y mes} (4.685 bloques), que conserva los días con y sin lluvia de cada bloque. El valor $p$ bilateral es $(b+1)/(B+1)$, con $b$ permutaciones al menos tan extremas como la observada y $B=10.000$, de modo que nunca es cero y su mínimo es 1/10.001 (Phipson \& Smyth, 2010). Como contraste adicional se permuta el $\chi^2$ de la \textbf{prueba~2} ($\chi^2=13.801{,}289$, $V=0{,}313$), global, por mes y por estación.
 
 \begin{table}[!htbp]
 \centering
-\caption{Pruebas de la S1 validadas por permutación ($B=10.000$); en la S1, $p<0{,}001$.}
+\caption{Pruebas de la S1 validadas por permutación ($B=10.000$). El valor $p$ de la S1 es $<0{,}001$ en ambas pruebas.}
 \label{tab:perm}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -165,7 +172,7 @@ $\chi^2$ \texttt{RainToday}--\texttt{RainTomorrow} & por estación & 13.801,289 
 \label{fig:perm}
 \end{figure}
 
-\textbf{Concordancia.} En los cinco contrastes ninguna permutación alcanzó el estadístico observado (Tabla~\ref{tab:perm}): la decisión coincide con la de la S1. Los valores $p$ no se pueden ordenar, porque ambos son cotas: $<0{,}001$ en Welch y $<0{,}0001$, el mínimo posible, en la permutación.
+\textbf{Concordancia.} Ninguna de las 10.000 permutaciones alcanzó el estadístico observado en ninguno de los cinco contrastes (Tabla~\ref{tab:perm}), de modo que la decisión coincide con la de la S1 en cada caso. Los valores $p$ no se pueden ordenar, porque ambos son cotas: Welch se informó como $<0{,}001$ y la permutación llegó al mínimo que permite su número de repeticiones ($<0{,}0001$).
 
 \textbf{Enfoque más apropiado.} La permutación global exige que todas las filas sean intercambiables, algo que los datos no cumplen porque las estaciones difieren en humedad y en lluvia. La permutación dentro de estación y mes es más adecuada, pues solo supone intercambiabilidad dentro de cada bloque. Su distribución nula se centra en 8,451 puntos (rango de 8,070 a 8,777) y no en cero, porque la composición de los bloques ya produce parte de la diferencia; aun así, 22,289 queda muy por encima de todo ese rango. La asociación sigue siendo observacional y puede persistir dependencia entre días cercanos.
 
@@ -198,10 +205,10 @@ Se eligen cinco correlaciones de Pearson de la S1: las tres señales más asocia
 \label{fig:corr}
 \end{figure}
 
-Las cinco son \textbf{estables}: ningún intervalo incluye el cero y la mayor amplitud es 0,012 (\texttt{Sunshine}). Spearman difiere de Pearson a lo más 0,015, de modo que los valores extremos y la asimetría no alteran la fuerza ni el orden de las asociaciones. Los intervalos, estrechos por el tamaño muestral, suponen filas independientes; con dependencia por estación probablemente serían más anchos, como ocurrió con las medias (Sección~1).
+Las cinco son \textbf{estables}: ningún intervalo incluye el cero y la mayor amplitud es 0,012 (\texttt{Sunshine}). Spearman difiere de Pearson a lo más 0,015, de modo que los valores extremos y la asimetría no alteran la fuerza ni el orden de las asociaciones. Los intervalos, estrechos por el tamaño muestral, suponen filas independientes; con dependencia por estación probablemente serían más anchos, como ocurrió con las medias (Sección~1). Los dos pares explicativos son tan redundantes que, con $1/(1-r^2)$, equivalen a factores de inflación de la varianza de 33,6 y 13,1.
 
 \section{Simulación Monte Carlo basada en parámetros de la S1}
-\textbf{Escenario.} Retoma la decisión de la S1: emitir o no un aviso de lluvia para el día siguiente. Una falsa alarma cuesta $C_F$, omitir un aviso cuando llueve cuesta $C_O$ y los aciertos no cuestan; con $C_F=1$ se varía $C_O/C_F$ en 1, 2, 4 y 9, y conviene avisar si la probabilidad de lluvia supera $p^{*}=C_F/(C_F+C_O)$. Con el método de Monte Carlo (Metropolis \& Ulam, 1949) se simulan 100.000 días independientes con \textbf{solo parámetros de la S1}: la tasa de lluvia de 22,418\,\%, las probabilidades de 46,41\,\% si llovió hoy y 15,19\,\% si no, y la humedad de las 15:00 como normal en cada grupo ($\mu=68{,}800$ y $\sigma=19{,}037$ con lluvia al día siguiente; $\mu=46{,}511$ y $\sigma=18{,}489$ sin ella). La normal es razonable por la asimetría moderada que midió la S1 ($-0{,}515$ y $-0{,}040$); la humedad simulada se recorta a $[0,100]$, lo que afecta al 1,73\,\% de los días. Se comparan cuatro reglas: no avisar nunca, avisar si llovió hoy y umbral $p^{*}$ según \texttt{RainToday} o según humedad (con la regla de Bayes). La simulación reproduce la S1: tasa de 22,36\,\% (S1: 22,42\,\%), 46,50 y 15,09\,\% según \texttt{RainToday} (S1: 46,41 y 15,19\,\%) y humedad media de 68,55 y 46,53\,\% (S1: 68,80 y 46,51\,\%).
+\textbf{Escenario.} Retoma la decisión de la S1: emitir o no un aviso de lluvia para el día siguiente. Una falsa alarma cuesta $C_F$, omitir un aviso cuando llueve cuesta $C_O$ y los aciertos no cuestan; con $C_F=1$ se varía $C_O/C_F$ en 1, 2, 4 y 9, y conviene avisar si la probabilidad de lluvia supera $p^{*}=C_F/(C_F+C_O)$. Con el método de Monte Carlo (Metropolis \& Ulam, 1949) se simulan 100.000 días independientes con \textbf{solo parámetros de la S1}: la tasa de lluvia de 22,418\,\%, las probabilidades de 46,41\,\% si llovió hoy y 15,19\,\% si no, y la humedad de las 15:00 como normal en cada grupo ($\mu=68{,}800$ y $\sigma=19{,}037$ con lluvia al día siguiente; $\mu=46{,}511$ y $\sigma=18{,}489$ sin ella). La normal es razonable por la asimetría moderada que midió la S1 ($-0{,}515$ y $-0{,}040$); la humedad simulada se recorta a $[0,100]$, lo que afecta al 1,73\,\% de los días. Se comparan cuatro reglas: no avisar nunca, avisar si llovió hoy, umbral $p^{*}$ según \texttt{RainToday} y umbral $p^{*}$ según humedad (con la regla de Bayes y la tasa base). La simulación reproduce la S1: tasa de 22,36\,\% (S1: 22,42\,\%), 46,50 y 15,09\,\% según \texttt{RainToday} (S1: 46,41 y 15,19\,\%) y humedad media de 68,55 y 46,53\,\% (S1: 68,80 y 46,51\,\%).
 
 \begin{figure}[!htbp]
 \centering
@@ -210,9 +217,27 @@ Las cinco son \textbf{estables}: ningún intervalo incluye el cero y la mayor am
 \label{fig:mc}
 \end{figure}
 
+\begin{table}[!htbp]
+\centering
+\caption{Costo medio por día simulado ($C_F$ por día) de cada regla de aviso.}
+\label{tab:mc}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Regla} & \textbf{$C_O/C_F=1$} & \textbf{2} & \textbf{4} & \textbf{9} \\
+\midrule
+No avisar nunca                  & 0,224 & 0,447 & 0,895 & 2,013 \\
+Avisar si llovió hoy             & 0,240 & 0,356 & 0,588 & 1,167 \\
+Umbral según \texttt{RainToday}  & 0,224 & 0,356 & 0,588 & 0,776 \\
+Umbral según humedad             & \textbf{0,187} & \textbf{0,309} & \textbf{0,456} & \textbf{0,617} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \textbf{Convergencia.} El costo medio acumulado queda a menos de 1\,\% de su valor final desde los 5.000 días ($C_O/C_F=4$) hasta los 46.000 ($C_O/C_F=1$) (Figura~\ref{fig:mc}a). Con 100.000 días, su error estándar es de 0,0012 a 0,0039, mucho menor que las diferencias entre reglas.
 
-\textbf{Interpretación.} La regla según humedad tiene el menor costo en los cuatro escenarios (Figura~\ref{fig:mc}b). Con costos iguales, avisar si llovió hoy cuesta más que no avisar nunca (0,240 frente a 0,224), como ya mostraba la S1. Al encarecerse las omisiones, la regla según humedad avisa más: con $C_O/C_F=9$ emite 65.879 avisos y deja 1.822 omisiones, frente a 22.364 sin avisos, con un costo de 0,617 frente a 0,776 de la regla según \texttt{RainToday}, que avisa los 100.000 días. La regla «avisar si llovió hoy» se comporta como en los datos: anticipa el 48,17\,\% de los días lluviosos simulados y el 53,50\,\% de sus avisos son falsas alarmas, frente a 46,78 y 53,59\,\% observados en la S1. La regla de humedad, en cambio, usa el mismo modelo normal que genera los datos simulados, de modo que su costo es una cota optimista; en datos reales la ventaja será menor y debe medirse en la S3. Los costos relativos los fija quien usa el aviso.
+\textbf{Interpretación.} La regla según humedad tiene el menor costo en los cuatro escenarios (Tabla~\ref{tab:mc} y Figura~\ref{fig:mc}b). Con costos iguales, avisar si llovió hoy cuesta más que no avisar nunca (0,240 frente a 0,224), como ya mostraba la S1. Al encarecerse las omisiones, la regla según humedad avisa más: con $C_O/C_F=9$ emite 65.879 avisos y deja 1.822 omisiones, frente a 22.364 sin avisos, con un costo de 0,617 frente a 0,776 de la regla según \texttt{RainToday}, que avisa los 100.000 días. La regla «avisar si llovió hoy» se comporta como en los datos: anticipa el 48,17\,\% de los días lluviosos simulados y el 53,50\,\% de sus avisos son falsas alarmas, frente a 46,78 y 53,59\,\% observados en la S1. La regla de humedad, en cambio, usa el mismo modelo normal que genera los datos simulados, de modo que su costo es una cota optimista; en datos reales la ventaja será menor y debe medirse en la S3. Los costos relativos los fija quien usa el aviso.
 
 \section{Análisis de robustez}
 Se evalúa la sensibilidad de la S1 a valores atípicos, a la dependencia entre estaciones y al método de prueba (Tabla~\ref{tab:rob}): \textit{jackknife} que deja fuera una estación a la vez (Quenouille, 1956); recorte de los valores sobre $Q_3+1{,}5\,\mathrm{RIC}$; Welch frente a la prueba de Mann y Whitney (1947), basada en rangos; y validación de la regla \texttt{RainToday} con fechas posteriores.
@@ -245,14 +270,15 @@ Los resultados validados están en \texttt{S2/resultados\_validados.csv} y se re
 \begin{itemize}
   \item \textbf{Robustos.} Las estimaciones puntuales (Tabla~\ref{tab:boot}), con incertidumbre medida por bloques de estación, y las cinco correlaciones (Tabla~\ref{tab:corr}); \texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{Cloud3pm} son candidatas a predictoras.
   \item \textbf{Influyentes.} \texttt{AliceSprings} modifica más la diferencia de humedad, y los valores altos de \texttt{Rainfall} (máximo de 371~mm) cambian su correlación con la lluvia.
-  \item \textbf{Faltantes de \texttt{Sunshine}.} Faltan en el 48,0\,\% de los registros y 19 estaciones nunca la registran: tratar la ausencia por estación y comparar modelos con y sin la variable, con imputación ajustada solo con datos de entrenamiento.
-  \item \textbf{Colinealidad.} Revisar el factor de inflación de la varianza de temperaturas y presiones antes de modelar: con $1/(1-r^2)$, los dos pares de la Tabla~\ref{tab:corr} dan 33,6 y 13,1.
+  \item \textbf{Faltantes de \texttt{Sunshine}.} Faltan en el 48,0\,\% de los registros y 19 estaciones nunca la registran: tratarlos por estación y comparar modelos con y sin la variable, imputando solo con datos de entrenamiento.
+  \item \textbf{Colinealidad.} Revisar el factor de inflación de la varianza de temperaturas y presiones antes de modelar (33,6 y 13,1 en los pares de la Sección~3).
   \item \textbf{Evaluación.} Usar fechas posteriores a las de entrenamiento y estaciones reservadas por completo, y fijar los umbrales de aviso según el costo de cada error.
 \end{itemize}
 
+\clearpage
 \section{Bibliografía (APA 7)}
-{\scriptsize\raggedright
-\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemindent}{-1.4em}\setlength{\itemsep}{0.05em}\setlength{\parsep}{0pt}}
+{\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemindent}{-1.4em}\setlength{\itemsep}{0.15em}\setlength{\parsep}{0pt}}
   \item Bureau of Meteorology. (2010). \textit{Climate data online} [Conjunto de datos]. Commonwealth of Australia. \url{http://www.bom.gov.au/climate/data}
   \item Efron, B. (1979). Bootstrap methods: Another look at the jackknife. \textit{The Annals of Statistics, 7}(1), 1--26. \url{https://doi.org/10.1214/aos/1176344552}
   \item Efron, B. (1987). Better bootstrap confidence intervals. \textit{Journal of the American Statistical Association, 82}(397), 171--185. \url{https://doi.org/10.1080/01621459.1987.10478410}
