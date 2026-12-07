@@ -1,0 +1,275 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== Codificación, idioma y fuentes =============
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands,es-noitemize]{babel}
+
+% ===================== Página y utilidades ========================
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+
+\addto\captionsspanish{\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Bibliografía}}
+
+% ===================== Escala de grises (sin color) ================
+\definecolor{negro}{RGB}{0,0,0}
+\definecolor{gris}{RGB}{90,90,90}
+\definecolor{grisclaro}{RGB}{150,150,150}
+
+% ===================== Hipervínculos (negro) =======================
+\hypersetup{colorlinks=true, linkcolor=negro, urlcolor=negro, citecolor=negro}
+
+% ===================== Estilo de títulos ===========================
+\titleformat{\section}{\large\bfseries\color{negro}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{negro}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titlespacing*{\subsection}{0pt}{0.7em}{0.2em}
+
+% ===================== Pie de página ===============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize\color{gris}Magíster en Ciencia de Datos e Inteligencia Artificial}
+\fancyfoot[R]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ===================== Datos del grupo ==============================
+\newcommand{\proyTitulo}{Análisis exploratorio e inferencial de precipitaciones en Australia (\textit{Rain in Australia})}
+\newcommand{\proyIntegrantes}{Bertgil González Olmos, Daniel Rojas Sánchez, Christian Siebert Aguilera y Oscar Salgado Sanhueza}
+\newcommand{\proyDataset}{\textit{Rain in Australia} (\texttt{weatherAUS.csv})}
+\newcommand{\proyDocente}{Jean Paul Maidana González}
+\newcommand{\proyFecha}{09/12/2026}
+\newcommand{\proyRepo}{\url{https://github.com/MCDI-UNAB/proyecto-grupo2-mcdi501}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=0.05em,topsep=0.15em,leftmargin=1.3em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\AtBeginDocument{\spanishplainpercent} % el espacio antes de % ya se escribe con \,
+
+\begin{document}
+\pagenumbering{gobble}
+
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.0cm}
+\includegraphics[height=4.4cm]{logo_unab.png}\\[1.3cm]
+
+{\footnotesize\color{gris}\MakeUppercase{Magíster en Ciencia de Datos e Inteligencia Artificial}}\\[0.15cm]
+{\footnotesize\color{grisclaro}MCDI501: Estadística Computacional para la Toma de Decisiones}\\[2.0cm]
+
+{\Large\bfseries\color{negro} Evaluación Sumativa 2}\\[0.45cm]
+{\large\color{negro} Validación, Simulación y Métodos de Remuestreo}\\[1.0cm]
+
+{\small\itshape\color{gris} Informe técnico grupal}
+\end{center}
+
+\vspace{1.6cm}
+
+\begin{flushleft}
+\setlength{\extrarowheight}{5pt}
+\begin{tabular}{@{}>{\bfseries\color{negro}}l p{0.68\textwidth}@{}}
+Título del proyecto: & \proyTitulo \\
+Integrantes:         & \proyIntegrantes \\
+Dataset:             & \proyDataset \\
+Docente:             & \proyDocente \\
+Fecha:               & \proyFecha \\
+Repositorio GitHub:  & \proyRepo \\
+\end{tabular}
+\end{flushleft}
+
+\clearpage
+\pagenumbering{arabic}
+{\setlength{\parskip}{0pt}\small\tableofcontents}
+\clearpage
+
+\section{Validación de resultados de la S1 mediante \textit{bootstrap}}
+Todos los cálculos están en \texttt{S2/sumativa\_2.ipynb} (semilla 42, 10.000 remuestras o permutaciones, funciones de \texttt{src/remuestreo.py}) y parten de los resultados de la S1 sobre las mismas observaciones diarias de 49 estaciones (Bureau of Meteorology, 2010; Williams, 2011; Young, 2020). Se usan NumPy (Harris et al., 2020), SciPy (Virtanen et al., 2020), pandas (McKinney, 2010; The pandas development team, 2026) y Matplotlib (Hunter, 2007). Se valida con \textit{bootstrap} no paramétrico cada parámetro de la Tabla~\ref{tab:boot}: las medias de \texttt{MaxTemp}, \texttt{Humidity3pm} y \texttt{Pressure3pm} y la proporción de días seguidos de lluvia (22,418\,\%). El remuestreo es \textbf{simple}, con filas independientes (la proporción, con una binomial), o \textbf{por bloques}, con meses calendario completos (113) o estaciones completas (49; 45 en \texttt{Pressure3pm}, donde cuatro no registran), que conserva la dependencia interna de cada bloque (Field \& Welsh, 2007). Los intervalos del 95\,\% se calculan por el método percentil y por BCa (Efron, 1979, 1987; Efron \& Tibshirani, 1994) y se comparan con los de la S1 ($t$ de Student y Wilson).
+
+\begin{table}[!htbp]
+\centering
+\caption{Intervalos del 95\,\% de la S1 y de \textit{bootstrap} con 10.000 remuestras. Pct.: percentil.}
+\label{tab:boot}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \texttt{MaxTemp} (°C) & \texttt{Humidity3pm} (\%) & \texttt{Pressure3pm} (hPa) & Lluvia día siguiente (\%) \\
+\midrule
+S1 ($t$ de Student o Wilson) & [23,185; 23,258] & [51,431; 51,648] & [1.015,218; 1.015,294] & [22,202; 22,636] \\
+Pct. simple                  & [23,185; 23,258] & [51,430; 51,648] & [1.015,217; 1.015,294] & [22,204; 22,637] \\
+BCa simple                   & [23,185; 23,258] & [51,430; 51,648] & [1.015,217; 1.015,294] & [22,202; 22,636] \\
+BCa por mes                  & [22,339; 24,075] & [50,526; 52,571] & [1.014,635; 1.015,912] & [21,498; 23,335] \\
+BCa por estación             & [22,151; 24,245] & [48,388; 54,506] & [1.014,550; 1.015,669] & [20,530; 24,179] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S2/figuras/informe_fig1_bootstrap.pdf}
+\caption{(a) Distribución \textit{bootstrap} de la media de \texttt{Humidity3pm} bajo cada esquema; la banda gris es el intervalo de la S1. (b) Amplitud del intervalo BCa por bloques en veces la del intervalo de la S1. Las distribuciones de los demás parámetros están en la sección 1 del notebook.}
+\label{fig:boot}
+\end{figure}
+
+\textbf{Concordancia.} Con remuestreo simple, el \textit{bootstrap} reproduce la S1: los extremos difieren en a lo más 0,002 unidades, los errores estándar en una razón de 1,00 a 1,01 y los métodos percentil y BCa son prácticamente iguales (distribuciones casi simétricas). Esto no valida los intervalos clásicos frente a la dependencia: con $n$ entre 130.432 y 144.199 ambos métodos se aproximan bien y comparten el supuesto de filas independientes.
+
+\textbf{Discrepancias.} Al remuestrear bloques, la incertidumbre aumenta mucho (Figura~\ref{fig:boot}b): la amplitud del intervalo es entre 4,2 y 28,5 veces la de la S1. En \texttt{Humidity3pm}, el error estándar pasa de 0,055 a 0,522 por meses y a 1,540 por estaciones. La tasa de lluvia, de 22,202 a 22,636\,\% en la S1, queda entre 21,498 y 23,335\,\% por meses y entre 20,530 y 24,179\,\% por estaciones. Con solo 49 bloques, BCa corrige asimetrías que el percentil no recoge: en \texttt{Pressure3pm} el límite inferior baja de 1.014,687 a 1.014,550~hPa y en \texttt{Humidity3pm} ambos límites bajan unos 0,06 puntos. Por meses, ambos métodos difieren a lo más 0,011.
+
+\textbf{Confiabilidad.} Los intervalos de la S1 y el \textit{bootstrap} simple subestiman la incertidumbre de días y estaciones correlacionados; la tasa base no debe darse por conocida con un margen de $\pm$0,22 puntos. El \textit{bootstrap} por bloques es más realista, aunque por estación ignora la correlación entre estaciones cercanas y por mes trata meses contiguos como independientes.
+
+\section{Validación de pruebas de hipótesis mediante permutación}
+Se valida la \textbf{prueba~1 de la S1}: la diferencia de 22,289 puntos porcentuales en la humedad de las 15:00 entre días seguidos de lluvia y secos ($t$ de Welch con $t=182{,}608$, $p<0{,}001$, $d=1{,}198$; Welch, 1947). Se permutan las etiquetas de \texttt{RainTomorrow} 10.000 veces, de dos formas: \textbf{global} y \textbf{dentro de cada combinación de estación y mes} (4.685 bloques), que conserva los días con y sin lluvia de cada bloque. El valor $p$ bilateral es $(b+1)/(B+1)$, con $b$ permutaciones al menos tan extremas como la observada, y su mínimo es 1/10.001 (Phipson \& Smyth, 2010). Como contraste adicional se permuta el $\chi^2$ de la \textbf{prueba~2} ($\chi^2=13.801{,}289$, $V=0{,}313$), global, por mes y por estación.
+
+\begin{table}[!htbp]
+\centering
+\caption{Pruebas de la S1 validadas por permutación ($B=10.000$); en la S1, $p<0{,}001$.}
+\label{tab:perm}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+\textbf{Contraste} & \textbf{Permutación} & \textbf{Estadístico obs.} & \textbf{Media nula} & \textbf{$b/B$} & \textbf{Valor $p$} \\
+\midrule
+Humedad (Yes $-$ No), pp & global                   & 22,289     & $-$0,001 & 0/10.000 & $<0{,}0001$ \\
+Humedad (Yes $-$ No), pp & estación y mes           & 22,289     & 8,451    & 0/10.000 & $<0{,}0001$ \\
+$\chi^2$ \texttt{RainToday}--\texttt{RainTomorrow} & global     & 13.801,289 & 1,007  & 0/10.000 & $<0{,}0001$ \\
+$\chi^2$ \texttt{RainToday}--\texttt{RainTomorrow} & por mes    & 13.801,289 & 24,300 & 0/10.000 & $<0{,}0001$ \\
+$\chi^2$ \texttt{RainToday}--\texttt{RainTomorrow} & por estación & 13.801,289 & 89,467 & 0/10.000 & $<0{,}0001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S2/figuras/informe_fig2_permutacion.pdf}
+\caption{Diferencia de medias de \texttt{Humidity3pm} bajo permutación; la observada (22,29~pp) queda fuera de ambos rangos.}
+\label{fig:perm}
+\end{figure}
+
+\textbf{Concordancia.} En los cinco contrastes ninguna permutación alcanzó el estadístico observado (Tabla~\ref{tab:perm}): la decisión coincide con la de la S1. Los valores $p$ no se pueden ordenar, porque ambos son cotas: $<0{,}001$ en Welch y $<0{,}0001$, el mínimo posible, en la permutación.
+
+\textbf{Enfoque más apropiado.} La permutación global exige que todas las filas sean intercambiables, algo que los datos no cumplen porque las estaciones difieren en humedad y en lluvia. La permutación dentro de estación y mes es más adecuada, pues solo supone intercambiabilidad dentro de cada bloque. Su distribución nula se centra en 8,451 puntos (rango de 8,070 a 8,777) y no en cero, porque la composición de los bloques ya produce parte de la diferencia; aun así, 22,289 queda muy por encima de todo ese rango. La asociación sigue siendo observacional y puede persistir dependencia entre días cercanos.
+
+\section{Evaluación de estabilidad de correlaciones}
+Se eligen cinco correlaciones de Pearson de la S1: las tres señales más asociadas con \texttt{RainTomorrow} (\texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{Cloud3pm}) y los dos pares explicativos más redundantes (\texttt{MaxTemp}--\texttt{Temp3pm} y \texttt{Pressure9am}--\texttt{Pressure3pm}). Se remuestrean 10.000 veces los pares de filas válidas y se calcula el intervalo BCa del 95\,\%. Se considera \textbf{estable} una correlación cuyo intervalo excluye el cero y mide menos de 0,05 de amplitud.
+
+\begin{table}[!htbp]
+\centering
+\caption{Correlaciones de la S1 y su estabilidad por \textit{bootstrap} (10.000 remuestras).}
+\label{tab:corr}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrcrc@{}}
+\toprule
+\textbf{Par} & \textbf{$n$} & \textbf{$r$ (S1)} & \textbf{IC BCa del 95\,\%} & \textbf{Spearman} & \textbf{Estable} \\
+\midrule
+\texttt{MaxTemp}--\texttt{Temp3pm}          & 141.589 & 0,985    & [0,984; 0,985]       & 0,984    & sí \\
+\texttt{Pressure9am}--\texttt{Pressure3pm}  & 130.171 & 0,961    & [0,961; 0,962]       & 0,960    & sí \\
+\texttt{Sunshine}--\texttt{RainTomorrow}    & 74.377  & $-$0,451 & [$-$0,457; $-$0,445] & $-$0,438 & sí \\
+\texttt{Humidity3pm}--\texttt{RainTomorrow} & 138.583 & 0,446    & [0,442; 0,450]       & 0,431    & sí \\
+\texttt{Cloud3pm}--\texttt{RainTomorrow}    & 85.099  & 0,382    & [0,376; 0,387]       & 0,394    & sí \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S2/figuras/informe_fig3_correlaciones.pdf}
+\caption{Distribución \textit{bootstrap} de cada correlación respecto de su valor observado, (a) entre variables explicativas y (b) con \texttt{RainTomorrow}.}
+\label{fig:corr}
+\end{figure}
+
+Las cinco son \textbf{estables}: ningún intervalo incluye el cero y la mayor amplitud es 0,012 (\texttt{Sunshine}). Spearman difiere de Pearson a lo más 0,015, de modo que los valores extremos y la asimetría no alteran la fuerza ni el orden de las asociaciones. Los intervalos, estrechos por el tamaño muestral, suponen filas independientes; con dependencia por estación probablemente serían más anchos, como ocurrió con las medias (Sección~1).
+
+\section{Simulación Monte Carlo basada en parámetros de la S1}
+\textbf{Escenario.} Retoma la decisión de la S1: emitir o no un aviso de lluvia para el día siguiente. Una falsa alarma cuesta $C_F$, omitir un aviso cuando llueve cuesta $C_O$ y los aciertos no cuestan; con $C_F=1$ se varía $C_O/C_F$ en 1, 2, 4 y 9, y conviene avisar si la probabilidad de lluvia supera $p^{*}=C_F/(C_F+C_O)$. Con el método de Monte Carlo (Metropolis \& Ulam, 1949) se simulan 100.000 días independientes con \textbf{solo parámetros de la S1}: la tasa de lluvia de 22,418\,\%, las probabilidades de 46,41\,\% si llovió hoy y 15,19\,\% si no, y la humedad de las 15:00 como normal en cada grupo ($\mu=68{,}800$ y $\sigma=19{,}037$ con lluvia al día siguiente; $\mu=46{,}511$ y $\sigma=18{,}489$ sin ella). La normal es razonable por la asimetría moderada que midió la S1 ($-0{,}515$ y $-0{,}040$); la humedad simulada se recorta a $[0,100]$, lo que afecta al 1,73\,\% de los días. Se comparan cuatro reglas: no avisar nunca, avisar si llovió hoy y umbral $p^{*}$ según \texttt{RainToday} o según humedad (con la regla de Bayes). La simulación reproduce la S1: tasa de 22,36\,\% (S1: 22,42\,\%), 46,50 y 15,09\,\% según \texttt{RainToday} (S1: 46,41 y 15,19\,\%) y humedad media de 68,55 y 46,53\,\% (S1: 68,80 y 46,51\,\%).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S2/figuras/informe_fig4_montecarlo.pdf}
+\caption{(a) Convergencia del costo medio acumulado de la regla según humedad, con $\pm$1,96 errores estándar. (b) Costo medio de cada regla por escenario de costos ($C_F$ por día).}
+\label{fig:mc}
+\end{figure}
+
+\textbf{Convergencia.} El costo medio acumulado queda a menos de 1\,\% de su valor final desde los 5.000 días ($C_O/C_F=4$) hasta los 46.000 ($C_O/C_F=1$) (Figura~\ref{fig:mc}a). Con 100.000 días, su error estándar es de 0,0012 a 0,0039, mucho menor que las diferencias entre reglas.
+
+\textbf{Interpretación.} La regla según humedad tiene el menor costo en los cuatro escenarios (Figura~\ref{fig:mc}b). Con costos iguales, avisar si llovió hoy cuesta más que no avisar nunca (0,240 frente a 0,224), como ya mostraba la S1. Al encarecerse las omisiones, la regla según humedad avisa más: con $C_O/C_F=9$ emite 65.879 avisos y deja 1.822 omisiones, frente a 22.364 sin avisos, con un costo de 0,617 frente a 0,776 de la regla según \texttt{RainToday}, que avisa los 100.000 días. La regla «avisar si llovió hoy» se comporta como en los datos: anticipa el 48,17\,\% de los días lluviosos simulados y el 53,50\,\% de sus avisos son falsas alarmas, frente a 46,78 y 53,59\,\% observados en la S1. La regla de humedad, en cambio, usa el mismo modelo normal que genera los datos simulados, de modo que su costo es una cota optimista; en datos reales la ventaja será menor y debe medirse en la S3. Los costos relativos los fija quien usa el aviso.
+
+\section{Análisis de robustez}
+Se evalúa la sensibilidad de la S1 a valores atípicos, a la dependencia entre estaciones y al método de prueba (Tabla~\ref{tab:rob}): \textit{jackknife} que deja fuera una estación a la vez (Quenouille, 1956); recorte de los valores sobre $Q_3+1{,}5\,\mathrm{RIC}$; Welch frente a la prueba de Mann y Whitney (1947), basada en rangos; y validación de la regla \texttt{RainToday} con fechas posteriores.
+
+\begin{table}[!htbp]
+\centering
+\caption{Sensibilidad de los resultados de la S1.}
+\label{tab:rob}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+\textbf{Análisis} & \textbf{Resultado de la S1} & \textbf{Resultado tras la perturbación} \\
+\midrule
+\textit{Jackknife} por estación (49)       & 22,289 pp   & 21,735 a 22,548 pp (la más influyente, \texttt{AliceSprings}: $-$0,555) \\
+Sin valores sobre la valla: \texttt{Rainfall} (25.578 excluidos) & $r=+0{,}239$ & $r=+0{,}161$; la media pasa de 2,361 a 0,155~mm \\
+Sin valores sobre la valla: \texttt{Evaporation} (1.995 excluidos) & $r=-0{,}119$ & $r=-0{,}130$ \\
+Welch frente a Mann--Whitney               & Welch: $p<0{,}001$ & Mann--Whitney: $p<0{,}001$ (medianas de 70 y 47\,\%) \\
+Regla \texttt{RainToday}: hasta 2015 y desde 2016 & 46,74\,\% de lluvia tras día lluvioso & 44,94\,\% (diferencia con los días secos: 31,75 y 28,88 pp) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultados robustos.} Son robustas la diferencia de humedad, que varía a lo más 0,555 puntos al excluir una estación y que confirman Welch, Mann--Whitney y las permutaciones; las cinco correlaciones (Sección~3); y la asociación de \texttt{RainToday} con la lluvia del día siguiente, que se mantiene en fechas posteriores con una leve baja.
+
+\textbf{Resultados sensibles.} Los intervalos de la S1 dependen del supuesto de independencia (Sección~1). Las correlaciones de \texttt{Rainfall} cambian de magnitud sin los valores sobre la valla, aunque no de signo; pueden ser mediciones reales y no se descartan. La ventaja de la regla de humedad en la simulación es optimista (Sección~4).
+
+\section{Preparación para la Sumativa 3}
+Los resultados validados están en \texttt{S2/resultados\_validados.csv} y se resumen en \url{S2/reporte_resultados_validados.md}.
+\begin{itemize}
+  \item \textbf{Robustos.} Las estimaciones puntuales (Tabla~\ref{tab:boot}), con incertidumbre medida por bloques de estación, y las cinco correlaciones (Tabla~\ref{tab:corr}); \texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{Cloud3pm} son candidatas a predictoras.
+  \item \textbf{Influyentes.} \texttt{AliceSprings} modifica más la diferencia de humedad, y los valores altos de \texttt{Rainfall} (máximo de 371~mm) cambian su correlación con la lluvia.
+  \item \textbf{Faltantes de \texttt{Sunshine}.} Faltan en el 48,0\,\% de los registros y 19 estaciones nunca la registran: tratar la ausencia por estación y comparar modelos con y sin la variable, con imputación ajustada solo con datos de entrenamiento.
+  \item \textbf{Colinealidad.} Revisar el factor de inflación de la varianza de temperaturas y presiones antes de modelar: con $1/(1-r^2)$, los dos pares de la Tabla~\ref{tab:corr} dan 33,6 y 13,1.
+  \item \textbf{Evaluación.} Usar fechas posteriores a las de entrenamiento y estaciones reservadas por completo, y fijar los umbrales de aviso según el costo de cada error.
+\end{itemize}
+
+\section{Bibliografía (APA 7)}
+{\scriptsize\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemindent}{-1.4em}\setlength{\itemsep}{0.05em}\setlength{\parsep}{0pt}}
+  \item Bureau of Meteorology. (2010). \textit{Climate data online} [Conjunto de datos]. Commonwealth of Australia. \url{http://www.bom.gov.au/climate/data}
+  \item Efron, B. (1979). Bootstrap methods: Another look at the jackknife. \textit{The Annals of Statistics, 7}(1), 1--26. \url{https://doi.org/10.1214/aos/1176344552}
+  \item Efron, B. (1987). Better bootstrap confidence intervals. \textit{Journal of the American Statistical Association, 82}(397), 171--185. \url{https://doi.org/10.1080/01621459.1987.10478410}
+  \item Efron, B., \& Tibshirani, R. J. (1994). \textit{An introduction to the bootstrap}. Chapman and Hall/CRC. \url{https://doi.org/10.1201/9780429246593}
+  \item Field, C. A., \& Welsh, A. H. (2007). Bootstrapping clustered data. \textit{Journal of the Royal Statistical Society: Series B, 69}(3), 369--390. \url{https://doi.org/10.1111/j.1467-9868.2007.00593.x}
+  \item Harris, C. R., Millman, K. J., van der Walt, S. J., Gommers, R., Virtanen, P., Cournapeau, D., Wieser, E., Taylor, J., Berg, S., Smith, N. J., Kern, R., Picus, M., Hoyer, S., van Kerkwijk, M. H., Brett, M., Haldane, A., del Río, J. F., Wiebe, M., Peterson, P., \ldots{} Oliphant, T. E. (2020). Array programming with NumPy. \textit{Nature, 585}(7825), 357--362. \url{https://doi.org/10.1038/s41586-020-2649-2}
+  \item Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. \textit{Computing in Science \& Engineering, 9}(3), 90--95. \url{https://doi.org/10.1109/MCSE.2007.55}
+  \item Mann, H. B., \& Whitney, D. R. (1947). On a test of whether one of two random variables is stochastically larger than the other. \textit{The Annals of Mathematical Statistics, 18}(1), 50--60. \url{https://doi.org/10.1214/aoms/1177730491}
+  \item McKinney, W. (2010). Data structures for statistical computing in Python. En S. van der Walt \& J. Millman (Eds.), \textit{Proceedings of the 9th Python in Science Conference} (pp. 56--61). \url{https://doi.org/10.25080/Majora-92bf1922-00a}
+  \item Metropolis, N., \& Ulam, S. (1949). The Monte Carlo method. \textit{Journal of the American Statistical Association, 44}(247), 335--341. \url{https://doi.org/10.1080/01621459.1949.10483310}
+  \item Phipson, B., \& Smyth, G. K. (2010). Permutation P-values should never be zero: Calculating exact P-values when permutations are randomly drawn. \textit{Statistical Applications in Genetics and Molecular Biology, 9}(1), Artículo 39. \url{https://doi.org/10.2202/1544-6115.1585}
+  \item Quenouille, M. H. (1956). Notes on bias in estimation. \textit{Biometrika, 43}(3--4), 353--360. \url{https://doi.org/10.1093/biomet/43.3-4.353}
+  \item The pandas development team. (2026). \textit{pandas-dev/pandas: Pandas} (Versión 3.1.0) [Software]. Zenodo. \url{https://doi.org/10.5281/zenodo.3509134}
+  \item Virtanen, P., Gommers, R., Oliphant, T. E., Haberland, M., Reddy, T., Cournapeau, D., Burovski, E., Peterson, P., Weckesser, W., Bright, J., van der Walt, S. J., Brett, M., Wilson, J., Millman, K. J., Mayorov, N., Nelson, A. R. J., Jones, E., Kern, R., Larson, E., \ldots{} Vázquez-Baeza, Y. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. \textit{Nature Methods, 17}(3), 261--272. \url{https://doi.org/10.1038/s41592-019-0686-2}
+  \item Welch, B. L. (1947). The generalization of `Student's' problem when several different population variances are involved. \textit{Biometrika, 34}(1--2), 28--35. \url{https://doi.org/10.1093/biomet/34.1-2.28}
+  \item Williams, G. (2011). \textit{Data mining with Rattle and R: The art of excavating data for knowledge discovery}. Springer. \url{https://doi.org/10.1007/978-1-4419-9890-3}
+  \item Young, J. (2020). \textit{Rain in Australia} [Conjunto de datos]. Kaggle. \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
+\end{list}}
+
+\end{document}
