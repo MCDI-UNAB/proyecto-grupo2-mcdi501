@@ -246,6 +246,69 @@ def verificar_pesos_balanceados(y):
     np.testing.assert_allclose(pesos_balanceados(y).reindex(y), compute_sample_weight("balanced", y))
 
 
+def diagnosticar_vif(x, intercepto=True):
+    """Calcula VIF por variable sobre una matriz de entrenamiento."""
+    if not isinstance(x, pd.DataFrame) or x.empty:
+        raise ValueError("Se requiere una matriz no vacía.")
+    matriz = _con_intercepto(x) if intercepto else x.copy()
+    if not np.isfinite(matriz.to_numpy(dtype=float)).all():
+        raise ValueError("La matriz de VIF contiene valores no finitos.")
+    inicio = 1 if intercepto else 0
+    nombres = matriz.columns[inicio:]
+    valores = [
+        variance_inflation_factor(matriz.to_numpy(dtype=float), i)
+        for i in range(inicio, matriz.shape[1])
+    ]
+    tabla = pd.Series(valores, index=nombres, name="VIF")
+    return tabla, float(tabla.max())
+
+
+def diagnosticar_linealidad_logit(x, y, n_deciles=10):
+    """Resume el logit empírico por deciles para variables continuas."""
+    if not x.index.equals(y.index) or set(y) != {0, 1}:
+        raise ValueError("El diseño y el objetivo binario 0/1 deben estar alineados.")
+    if n_deciles < 2:
+        raise ValueError("Se requieren al menos dos deciles.")
+    resultados = {}
+    for variable in x.columns:
+        valores = x[variable]
+        if valores.nunique(dropna=True) < n_deciles:
+            continue
+        deciles = pd.qcut(valores, q=n_deciles, duplicates="drop")
+        resumen = pd.DataFrame({"x": valores, "y": y, "decil": deciles}).dropna()
+        grupo = resumen.groupby("decil", observed=True)
+        tabla = pd.DataFrame({
+            "punto_medio": grupo["x"].mean(),
+            "tasa": grupo["y"].mean(),
+            "n": grupo["y"].size(),
+        })
+        tabla["logit"] = np.log((tabla["tasa"].clip(1e-6, 1 - 1e-6)) /
+                                (1 - tabla["tasa"].clip(1e-6, 1 - 1e-6)))
+        tabla["pendiente"] = np.polyfit(tabla["punto_medio"], tabla["logit"], 1)[0]
+        tabla["r"] = tabla["punto_medio"].corr(tabla["logit"])
+        tabla["desvio_lineal"] = abs(tabla["r"]) < 0.95
+        resultados[variable] = tabla
+    return resultados
+
+
+def diagnosticar_influencia_residuos(modelo, ubicaciones=None):
+    """Obtiene Cook, leverage y residuos de deviance/Pearson."""
+    influencia = modelo.get_influence()
+    indices = pd.Index(modelo.model.data.row_labels)
+    resumen = pd.DataFrame({
+        "cook": influencia.cooks_distance[0],
+        "leverage": influencia.hat_matrix_diag,
+        "residuo_deviance": modelo.resid_deviance.to_numpy(),
+        "residuo_pearson": modelo.resid_pearson.to_numpy(),
+    }, index=indices)
+    if ubicaciones is not None:
+        ubicaciones = pd.Series(ubicaciones, index=indices)
+        resumen["Location"] = ubicaciones
+    resumen["cook_umbral"] = resumen["cook"] > 4 / len(resumen)
+    resumen["leverage_umbral"] = resumen["leverage"] > 2 * resumen["leverage"].mean()
+    return resumen
+
+
 def seleccionar_logistica(x, y, metodo, obligatorias=()):
     """Selecciona sobre un diseño fijo de entrenamiento mediante AIC o BIC."""
     if metodo not in {"stepwise_aic", "backward_bic"}:
