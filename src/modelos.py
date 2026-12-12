@@ -29,7 +29,10 @@ from statsmodels.stats.outliers_influence import variance_inflation_factor
 from .remuestreo import N_REMUESTRAS, SEMILLA_DEFECTO, indices_bootstrap, intervalo_percentil
 
 OBJETIVO = "RainTomorrow"
-PREDICTORES_M1 = ("MaxTemp", "MinTemp", "Pressure3pm", "Humidity3pm", "Cloud3pm", "RainToday")
+PREDICTORES_M1 = (
+    "MaxTemp", "MinTemp", "Pressure3pm", "Sunshine",
+    "Humidity3pm", "Cloud3pm", "RainToday",
+)
 CANDIDATOS_S3 = (*PREDICTORES_M1[:-1], "Rainfall", "WindGustSpeed", "Humidity9am")
 PREDICTORES_OBLIGATORIOS = PREDICTORES_M1[:3]
 COSTOS_S2 = (1, 2, 4, 9)
@@ -308,7 +311,7 @@ def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, 
 def bootstrap_coeficientes(
     x_entrenamiento, y_entrenamiento, estrategia="median", *,
     n_resamples=N_REMUESTRAS, nivel_confianza=0.95, semilla=SEMILLA_DEFECTO,
-    balancear=False,
+    balancear=False, variables=None,
 ):
     """Bootstrap pareado de filas de entrenamiento con IC percentil.
 
@@ -321,20 +324,38 @@ def bootstrap_coeficientes(
     if not x_entrenamiento.index.equals(y_entrenamiento.index):
         raise ValueError("Predictores y objetivo deben tener los mismos índices y orden.")
 
-    def coeficientes(x, y):
-        preprocesamiento, modelo = ajustar_logistica(x, y, estrategia, balancear)
-        escala = preprocesamiento.named_steps["standardscaler"]
-        pendientes = modelo.params.iloc[1:] / escala.scale_
-        intercepto = modelo.params.iloc[0] - pendientes @ escala.mean_
-        return np.r_[intercepto, pendientes.reindex(x.columns)]
+    variables_ajuste = list(x_entrenamiento.columns if variables is None else variables)
+    if not variables_ajuste or not set(variables_ajuste).issubset(x_entrenamiento.columns):
+        raise ValueError("Las variables del modelo deben pertenecer al diseño de entrenamiento.")
 
-    estimacion = coeficientes(x_entrenamiento, y_entrenamiento)
-    distribucion = np.stack([
+    def coeficientes(x, y):
+        preprocesamiento = ajustar_preprocesamiento(x, estrategia)
+        x_transformado = preprocesamiento.transform(x)
+        modelo = ajustar_diseno_logistico(
+            x_transformado.loc[:, variables_ajuste], y, balancear
+        )
+        escala = preprocesamiento.named_steps["standardscaler"]
+        medias = pd.Series(escala.mean_, index=x.columns).reindex(variables_ajuste)
+        desviaciones = pd.Series(escala.scale_, index=x.columns).reindex(variables_ajuste)
+        estandarizados = modelo.params.reindex(["const", *variables_ajuste])
+        pendientes = estandarizados.iloc[1:] / desviaciones.to_numpy()
+        intercepto = estandarizados.iloc[0] - pendientes @ medias.to_numpy()
+        originales = np.r_[intercepto, pendientes.to_numpy()]
+        return originales, estandarizados.to_numpy()
+
+    estimacion, estimacion_estandarizada = coeficientes(
+        x_entrenamiento, y_entrenamiento
+    )
+    resultados = [
         coeficientes(x_entrenamiento.iloc[idx], y_entrenamiento.iloc[idx])
         for idx in indices_bootstrap(len(x_entrenamiento), n_resamples, semilla)
-    ])
+    ]
+    distribucion, distribucion_estandarizada = map(np.stack, zip(*resultados))
     inferior, superior = intervalo_percentil(distribucion, nivel_confianza, axis=0)
-    parametros = ["const", *x_entrenamiento.columns]
+    inferior_estandarizada, superior_estandarizada = intervalo_percentil(
+        distribucion_estandarizada, nivel_confianza, axis=0
+    )
+    parametros = ["const", *variables_ajuste]
     resumen = pd.DataFrame({
         "estimacion": estimacion, "ee_bootstrap": distribucion.std(axis=0, ddof=1),
         "ic_inf": inferior, "ic_sup": superior,
@@ -342,7 +363,20 @@ def bootstrap_coeficientes(
     resumen[["odds_ratio", "or_ic_inf", "or_ic_sup"]] = np.exp(
         resumen[["estimacion", "ic_inf", "ic_sup"]].to_numpy()
     )
+    resumen_estandarizado = pd.DataFrame({
+        "estimacion": estimacion_estandarizada,
+        "ee_bootstrap": distribucion_estandarizada.std(axis=0, ddof=1),
+        "ic_inf": inferior_estandarizada,
+        "ic_sup": superior_estandarizada,
+    }, index=parametros)
+    resumen_estandarizado[["odds_ratio", "or_ic_inf", "or_ic_sup"]] = np.exp(
+        resumen_estandarizado[["estimacion", "ic_inf", "ic_sup"]].to_numpy()
+    )
     return {
         "resumen": resumen, "distribucion": pd.DataFrame(distribucion, columns=parametros),
+        "resumen_estandarizado": resumen_estandarizado,
+        "distribucion_estandarizada": pd.DataFrame(
+            distribucion_estandarizada, columns=parametros
+        ),
         "n_remuestras": n_resamples, "nivel_confianza": nivel_confianza,
     }
