@@ -1,0 +1,348 @@
+"""Preparación, ajuste y evaluación de la regresión logística de S3."""
+
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from sklearn.base import BaseEstimator, OneToOneFeatureMixin, TransformerMixin
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    root_mean_squared_error,
+    r2_score,
+    roc_auc_score,
+)
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.utils.class_weight import compute_sample_weight
+from sklearn.utils.validation import check_is_fitted
+from statsmodels.stats.diagnostic import het_breuschpagan
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+
+from .remuestreo import N_REMUESTRAS, SEMILLA_DEFECTO, indices_bootstrap, intervalo_percentil
+
+OBJETIVO = "RainTomorrow"
+PREDICTORES_M1 = ("MaxTemp", "MinTemp", "Pressure3pm", "Humidity3pm", "Cloud3pm", "RainToday")
+CANDIDATOS_S3 = (*PREDICTORES_M1[:-1], "Rainfall", "WindGustSpeed", "Humidity9am")
+PREDICTORES_OBLIGATORIOS = PREDICTORES_M1[:3]
+COSTOS_S2 = (1, 2, 4, 9)
+
+
+def particion_s3(datos):
+    """Divide las filas con objetivo válido, conservando sus índices originales."""
+    validos = datos.loc[datos[OBJETIVO].isin(["No", "Yes"])]
+    if not validos.index.is_unique:
+        raise ValueError("Se requieren índices de fila únicos.")
+    return train_test_split(
+        validos, test_size=0.30, stratify=validos[OBJETIVO], random_state=SEMILLA_DEFECTO,
+    )
+
+
+def particion_temporal_s3(datos):
+    """Devuelve el último día de entrenamiento y la partición temporal 70/30 más próxima.
+
+    En caso de empate, se elige la fecha más temprana.
+    """
+    fechas = pd.to_datetime(datos["Date"], errors="coerce").dt.normalize()
+    elegibles = fechas.notna() & datos[OBJETIVO].isin(["No", "Yes"])
+    fechas = fechas.loc[elegibles]
+    if not fechas.index.is_unique:
+        raise ValueError("Se requieren índices de fila únicos.")
+    acumulado = fechas.value_counts().sort_index().cumsum()
+    if len(acumulado) < 2:
+        raise ValueError("Se requieren al menos dos fechas elegibles.")
+    # Distancia entera a la meta para resolver empates sin redondeo flotante.
+    corte = (10 * acumulado.iloc[:-1] - 7 * len(fechas)).abs().idxmin()
+    es_entrenamiento = fechas.le(corte)
+    entrenamiento = datos.loc[fechas.index[es_entrenamiento]]
+    prueba = datos.loc[fechas.index[~es_entrenamiento]]
+    for conjunto in (entrenamiento, prueba):
+        if set(conjunto[OBJETIVO]) != {"No", "Yes"}:
+            raise ValueError("Cada conjunto debe contener las dos clases de RainTomorrow.")
+    return corte, entrenamiento, prueba
+
+
+def predictores_s3(datos, columnas):
+    """Selecciona las columnas y codifica RainToday manteniendo sus faltantes."""
+    x = datos.loc[:, list(columnas)].copy()
+    if "RainToday" in x:
+        x["RainToday"] = x["RainToday"].map({"No": 0, "Yes": 1}).astype(float)
+    return x
+
+
+class ImputadorRegresion(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
+    """Ajusta una regresión por variable numérica sobre casos completos de entrenamiento."""
+
+    def __init__(self, auxiliares=None):
+        self.auxiliares = auxiliares
+
+    def fit(self, x, y=None):
+        self.feature_names_in_ = x.columns.to_numpy()
+        self.n_features_in_ = x.shape[1]
+        self.medianas_ = x.median()
+        self.limites_ = x.agg(["min", "max"])
+        if OBJETIVO in x:
+            raise ValueError("RainTomorrow no puede participar en la imputación.")
+        correlaciones = x.corr().abs() if self.auxiliares is None else None
+        variables = x.columns if self.auxiliares is None else self.auxiliares
+        self.modelos_ = {}
+        for variable in variables:
+            auxiliares = (
+                correlaciones[variable].drop(variable).dropna().nlargest(5).index.tolist()
+                if self.auxiliares is None else list(self.auxiliares[variable])
+            )
+            if not 3 <= len(set(auxiliares)) == len(auxiliares) <= 5 or variable in auxiliares:
+                raise ValueError(f"Se requieren de tres a cinco auxiliares distintos para {variable}.")
+            completos = x.loc[:, [variable, *auxiliares]].dropna()
+            if len(completos) <= len(auxiliares):
+                raise ValueError(f"Casos completos insuficientes para imputar {variable}.")
+            regresion = LinearRegression().fit(completos[auxiliares], completos[variable])
+            self.modelos_[variable] = (auxiliares, regresion)
+        return self
+
+    def transform(self, x):
+        if self.auxiliares is not None:
+            return self.transformar_con_auditoria(x)[0]
+        check_is_fitted(self, "modelos_")
+        salida = x.astype(float).copy()
+        auxiliares_completos = x.fillna(self.medianas_)
+        for variable, (auxiliares, regresion) in self.modelos_.items():
+            faltan = x[variable].isna()
+            if faltan.any():
+                predichos = regresion.predict(auxiliares_completos.loc[faltan, auxiliares])
+                inferior, superior = self.limites_[variable]
+                salida.loc[faltan, variable] = predichos.clip(inferior, superior)
+        return salida
+
+    def transformar_con_auditoria(self, x):
+        """Completa primero por regresión; en la segunda pasada respalda auxiliares con medianas."""
+        check_is_fitted(self, "modelos_")
+        salida = x.astype(float).copy()
+        conteos = {}
+        for variable, (auxiliares, regresion) in self.modelos_.items():
+            directas = salida[variable].isna() & salida[auxiliares].notna().all(axis=1)
+            if directas.any():
+                inferior, superior = self.limites_[variable]
+                predichos = regresion.predict(salida.loc[directas, auxiliares])
+                salida.loc[directas, variable] = predichos.clip(inferior, superior)
+            conteos[variable] = {"regresión sin respaldo": int(directas.sum())}
+
+        respaldo = salida.fillna(self.medianas_)
+        for variable, (auxiliares, regresion) in self.modelos_.items():
+            faltan = salida[variable].isna()
+            evaluables = faltan & respaldo[auxiliares].notna().all(axis=1)
+            if evaluables.any():
+                inferior, superior = self.limites_[variable]
+                predichos = regresion.predict(respaldo.loc[evaluables, auxiliares])
+                salida.loc[evaluables, variable] = predichos.clip(inferior, superior)
+            conteos[variable]["regresión con respaldo"] = int(evaluables.sum())
+            conteos[variable]["sin resolver"] = int(salida[variable].isna().sum())
+        return salida, pd.DataFrame.from_dict(conteos, orient="index")
+
+
+def diagnosticar_imputacion(x_entrenamiento, auxiliares):
+    """Valida regresiones en casos completos retenidos dentro de entrenamiento."""
+    desarrollo, retenido = train_test_split(
+        x_entrenamiento, test_size=0.20, random_state=SEMILLA_DEFECTO,
+    )
+    imputador = ImputadorRegresion(auxiliares).fit(desarrollo)
+    resumen, residuos, vif = {}, {}, {}
+    for variable, (columnas, modelo) in imputador.modelos_.items():
+        completos = desarrollo[[variable, *columnas]].dropna()
+        validos = retenido[[variable, *columnas]].dropna()
+        pred = modelo.predict(validos[columnas]).clip(*imputador.limites_[variable])
+        error = validos[variable].to_numpy() - pred
+        residuos[variable] = pd.DataFrame({"predicción": pred, "residuo": error})
+        matriz = _con_intercepto(completos[columnas]).to_numpy()
+        ajustes = completos[variable] - modelo.predict(completos[columnas])
+        _, p_bp, _, _ = het_breuschpagan(ajustes, matriz)
+        vif[variable] = pd.Series(
+            {col: variance_inflation_factor(matriz, i) for i, col in enumerate(columnas, start=1)}
+        )
+        resumen[variable] = {
+            "N ajuste": len(completos), "N retenido": len(validos),
+            "R²": r2_score(validos[variable], pred),
+            "RMSE": root_mean_squared_error(validos[variable], pred),
+            "residuo medio": error.mean(), "p Breusch–Pagan": p_bp,
+            "VIF máximo": vif[variable].max(),
+        }
+    return pd.DataFrame.from_dict(resumen, orient="index"), residuos, pd.DataFrame(vif).T
+
+
+def crear_imputador_simple(columnas, estrategia="median"):
+    """Prepara la mediana numérica y la moda de RainToday codificada."""
+    binarias = columnas.intersection(["RainToday"]).tolist()
+    numericas = columnas.difference(binarias, sort=False).tolist()
+    return ColumnTransformer([
+        ("numericas", SimpleImputer(strategy=estrategia), numericas),
+        ("binarias", SimpleImputer(strategy="most_frequent"), binarias),
+    ], verbose_feature_names_out=False).set_output(transform="pandas")
+
+
+def ajustar_preprocesamiento(x_entrenamiento, estrategia):
+    """Aprende la imputación, cuando corresponda, y la escala con entrenamiento."""
+    sin_datos = x_entrenamiento.columns[x_entrenamiento.isna().all()]
+    if len(sin_datos):
+        raise ValueError(f"Predictores sin datos en entrenamiento: {list(sin_datos)}")
+    if estrategia == "eliminacion":
+        if x_entrenamiento.isna().any().any():
+            raise ValueError("La eliminación requiere predictores completos.")
+        imputador = "passthrough"
+    elif estrategia == "regresion":
+        binarias = x_entrenamiento.columns.intersection(["RainToday"]).tolist()
+        numericas = x_entrenamiento.columns.difference(binarias, sort=False).tolist()
+        imputador = ColumnTransformer([
+            ("numericas", ImputadorRegresion(), numericas),
+            ("binarias", SimpleImputer(strategy="most_frequent"), binarias),
+        ], verbose_feature_names_out=False)
+    else:
+        imputador = crear_imputador_simple(x_entrenamiento.columns, estrategia)
+    return make_pipeline(imputador, StandardScaler()).set_output(
+        transform="pandas"
+    ).fit(x_entrenamiento)
+
+
+def ajustar_logistica(x_entrenamiento, y_entrenamiento, estrategia="median", balancear=False):
+    """Ajusta el preprocesamiento y el modelo con un objetivo binario 0/1."""
+    preprocesamiento = ajustar_preprocesamiento(x_entrenamiento, estrategia)
+    x = preprocesamiento.transform(x_entrenamiento)
+    return preprocesamiento, ajustar_diseno_logistico(x, y_entrenamiento, balancear)
+
+
+def ajustar_diseno_logistico(x, y, balancear=True):
+    """Ajusta una GLM binomial en un diseño de entrenamiento ya transformado."""
+    if not x.index.equals(y.index) or set(y) != {0, 1}:
+        raise ValueError("El diseño y el objetivo binario 0/1 deben estar alineados.")
+    pesos = pesos_balanceados(y).reindex(y).to_numpy() if balancear else None
+    modelo = sm.GLM(
+        y, _con_intercepto(x),
+        family=sm.families.Binomial(), freq_weights=pesos, missing="raise",
+    ).fit()
+    if not modelo.converged or not np.isfinite(modelo.params).all():
+        raise ValueError("El ajuste logístico no produjo coeficientes convergentes y finitos.")
+    return modelo
+
+
+def _con_intercepto(x):
+    return x.assign(const=1.0).loc[:, ["const", *x.columns]]
+
+
+def pesos_balanceados(y):
+    """Calcula n / (2 n_clase), equivalente a class_weight='balanced'."""
+    return len(y) / (2 * y.value_counts().sort_index())
+
+
+def verificar_pesos_balanceados(y):
+    np.testing.assert_allclose(pesos_balanceados(y).reindex(y), compute_sample_weight("balanced", y))
+
+
+def seleccionar_logistica(x, y, metodo, obligatorias=()):
+    """Selecciona sobre un diseño fijo de entrenamiento mediante AIC o BIC."""
+    if metodo not in {"stepwise_aic", "backward_bic"}:
+        raise ValueError(f"Método desconocido: {metodo}")
+    stepwise = metodo == "stepwise_aic"
+    variables = tuple(x.columns)
+    fijas = set(obligatorias)
+    if not fijas.issubset(variables):
+        raise ValueError("Las variables obligatorias deben pertenecer al diseño.")
+    cache = {}
+
+    def evaluar(subconjunto):
+        if subconjunto not in cache:
+            modelo = ajustar_diseno_logistico(x.loc[:, list(subconjunto)], y)
+            penalizacion = 2 if stepwise else np.log(len(y))
+            cache[subconjunto] = -2 * modelo.llf + penalizacion * len(modelo.params)
+        return cache[subconjunto]
+
+    actual = tuple(v for v in variables if v in fijas) if stepwise else variables
+    historial = []
+    while True:
+        valor = evaluar(actual)
+        historial.append({"predictores": ", ".join(actual), "criterio": valor})
+        cambios = [v for v in (variables if stepwise else actual) if v not in fijas]
+        vecinos = [
+            tuple(v for v in variables if v in set(actual).symmetric_difference({cambio}))
+            for cambio in cambios
+        ]
+        if not vecinos:
+            break
+        mejor = min(vecinos, key=evaluar)
+        if evaluar(mejor) >= valor - 1e-8:
+            break
+        actual = mejor
+    return list(actual), pd.DataFrame(historial)
+
+
+def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, *,
+                      corregir_pesos=False):
+    """Aplica los ajustes existentes a prueba y devuelve métricas binarias."""
+    x = preprocesamiento.transform(x_prueba)
+    x = x.loc[:, modelo.model.exog_names[1:]]
+    probabilidades = modelo.predict(_con_intercepto(x))
+    if corregir_pesos:
+        pesos = modelo.model.freq_weights
+        objetivo = modelo.model.endog
+        razon = pesos[objetivo == 1][0] / pesos[objetivo == 0][0]
+        probabilidades = probabilidades / (probabilidades + razon * (1 - probabilidades))
+    predicciones = probabilidades.ge(umbral)
+    vn, fp, fn, vp = confusion_matrix(y_prueba, predicciones, labels=[0, 1]).ravel()
+    return {
+        "n_prueba": len(y_prueba), "umbral": umbral,
+        "accuracy": accuracy_score(y_prueba, predicciones),
+        "precision": precision_score(y_prueba, predicciones, zero_division=0),
+        "sensibilidad": recall_score(y_prueba, predicciones, zero_division=0),
+        "f1": f1_score(y_prueba, predicciones, zero_division=0),
+        "roc_auc": roc_auc_score(y_prueba, probabilidades),
+        "precision_promedio": average_precision_score(y_prueba, probabilidades),
+        "vn": vn, "fp": fp, "fn": fn, "vp": vp,
+    }
+
+
+def bootstrap_coeficientes(
+    x_entrenamiento, y_entrenamiento, estrategia="median", *,
+    n_resamples=N_REMUESTRAS, nivel_confianza=0.95, semilla=SEMILLA_DEFECTO,
+    balancear=False,
+):
+    """Bootstrap pareado de filas de entrenamiento con IC percentil.
+
+    Reajusta imputación, escala y modelo por remuestra. Devuelve coeficientes
+    en unidades originales y la distribución en un DataFrame por parámetro.
+    El muestreo de filas supone independencia entre observaciones.
+    """
+    if n_resamples < 2 or not 0 < nivel_confianza < 1:
+        raise ValueError("Se requieren al menos dos remuestras y un nivel entre 0 y 1.")
+    if not x_entrenamiento.index.equals(y_entrenamiento.index):
+        raise ValueError("Predictores y objetivo deben tener los mismos índices y orden.")
+
+    def coeficientes(x, y):
+        preprocesamiento, modelo = ajustar_logistica(x, y, estrategia, balancear)
+        escala = preprocesamiento.named_steps["standardscaler"]
+        pendientes = modelo.params.iloc[1:] / escala.scale_
+        intercepto = modelo.params.iloc[0] - pendientes @ escala.mean_
+        return np.r_[intercepto, pendientes.reindex(x.columns)]
+
+    estimacion = coeficientes(x_entrenamiento, y_entrenamiento)
+    distribucion = np.stack([
+        coeficientes(x_entrenamiento.iloc[idx], y_entrenamiento.iloc[idx])
+        for idx in indices_bootstrap(len(x_entrenamiento), n_resamples, semilla)
+    ])
+    inferior, superior = intervalo_percentil(distribucion, nivel_confianza, axis=0)
+    parametros = ["const", *x_entrenamiento.columns]
+    resumen = pd.DataFrame({
+        "estimacion": estimacion, "ee_bootstrap": distribucion.std(axis=0, ddof=1),
+        "ic_inf": inferior, "ic_sup": superior,
+    }, index=parametros)
+    resumen[["odds_ratio", "or_ic_inf", "or_ic_sup"]] = np.exp(
+        resumen[["estimacion", "ic_inf", "ic_sup"]].to_numpy()
+    )
+    return {
+        "resumen": resumen, "distribucion": pd.DataFrame(distribucion, columns=parametros),
+        "n_remuestras": n_resamples, "nivel_confianza": nivel_confianza,
+    }

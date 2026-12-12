@@ -16,6 +16,19 @@ SEMILLA_DEFECTO = 42
 N_REMUESTRAS = 10_000
 
 
+def indices_bootstrap(n_filas, n_resamples, semilla=SEMILLA_DEFECTO):
+    """Genera una remuestra de posiciones con reemplazo por iteración."""
+    rng = np.random.default_rng(semilla)
+    for _ in range(n_resamples):
+        yield rng.integers(0, n_filas, size=n_filas)
+
+
+def intervalo_percentil(distribucion, nivel_confianza, axis=None):
+    """Calcula los límites del intervalo percentil del bootstrap."""
+    alfa = (1.0 - nivel_confianza) / 2.0
+    return np.quantile(distribucion, [alfa, 1.0 - alfa], axis=axis)
+
+
 def _intervalos(
     distribucion: np.ndarray,
     estimacion: float,
@@ -30,7 +43,7 @@ def _intervalos(
     """
     alfa = (1.0 - nivel_confianza) / 2.0
     niveles = np.array([alfa, 1.0 - alfa])
-    percentil = np.quantile(distribucion, niveles)
+    percentil = intervalo_percentil(distribucion, nivel_confianza)
 
     menores = np.mean(distribucion < estimacion) + np.mean(distribucion <= estimacion)
     z0 = norm.ppf(menores / 2.0)
