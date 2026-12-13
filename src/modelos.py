@@ -29,7 +29,10 @@ from statsmodels.stats.outliers_influence import variance_inflation_factor
 from .remuestreo import N_REMUESTRAS, SEMILLA_DEFECTO, indices_bootstrap, intervalo_percentil
 
 OBJETIVO = "RainTomorrow"
-PREDICTORES_M1 = ("MaxTemp", "MinTemp", "Pressure3pm", "Humidity3pm", "Cloud3pm", "RainToday")
+PREDICTORES_M1 = (
+    "MaxTemp", "MinTemp", "Pressure3pm", "Sunshine",
+    "Humidity3pm", "Cloud3pm", "RainToday",
+)
 CANDIDATOS_S3 = (*PREDICTORES_M1[:-1], "Rainfall", "WindGustSpeed", "Humidity9am")
 PREDICTORES_OBLIGATORIOS = PREDICTORES_M1[:3]
 COSTOS_S2 = (1, 2, 4, 9)
@@ -243,6 +246,69 @@ def verificar_pesos_balanceados(y):
     np.testing.assert_allclose(pesos_balanceados(y).reindex(y), compute_sample_weight("balanced", y))
 
 
+def diagnosticar_vif(x, intercepto=True):
+    """Calcula VIF por variable sobre una matriz de entrenamiento."""
+    if not isinstance(x, pd.DataFrame) or x.empty:
+        raise ValueError("Se requiere una matriz no vacía.")
+    matriz = _con_intercepto(x) if intercepto else x.copy()
+    if not np.isfinite(matriz.to_numpy(dtype=float)).all():
+        raise ValueError("La matriz de VIF contiene valores no finitos.")
+    inicio = 1 if intercepto else 0
+    nombres = matriz.columns[inicio:]
+    valores = [
+        variance_inflation_factor(matriz.to_numpy(dtype=float), i)
+        for i in range(inicio, matriz.shape[1])
+    ]
+    tabla = pd.Series(valores, index=nombres, name="VIF")
+    return tabla, float(tabla.max())
+
+
+def diagnosticar_linealidad_logit(x, y, n_deciles=10):
+    """Resume el logit empírico por deciles para variables continuas."""
+    if not x.index.equals(y.index) or set(y) != {0, 1}:
+        raise ValueError("El diseño y el objetivo binario 0/1 deben estar alineados.")
+    if n_deciles < 2:
+        raise ValueError("Se requieren al menos dos deciles.")
+    resultados = {}
+    for variable in x.columns:
+        valores = x[variable]
+        if valores.nunique(dropna=True) < n_deciles:
+            continue
+        deciles = pd.qcut(valores, q=n_deciles, duplicates="drop")
+        resumen = pd.DataFrame({"x": valores, "y": y, "decil": deciles}).dropna()
+        grupo = resumen.groupby("decil", observed=True)
+        tabla = pd.DataFrame({
+            "punto_medio": grupo["x"].mean(),
+            "tasa": grupo["y"].mean(),
+            "n": grupo["y"].size(),
+        })
+        tabla["logit"] = np.log((tabla["tasa"].clip(1e-6, 1 - 1e-6)) /
+                                (1 - tabla["tasa"].clip(1e-6, 1 - 1e-6)))
+        tabla["pendiente"] = np.polyfit(tabla["punto_medio"], tabla["logit"], 1)[0]
+        tabla["r"] = tabla["punto_medio"].corr(tabla["logit"])
+        tabla["desvio_lineal"] = abs(tabla["r"]) < 0.95
+        resultados[variable] = tabla
+    return resultados
+
+
+def diagnosticar_influencia_residuos(modelo, ubicaciones=None):
+    """Obtiene Cook, leverage y residuos de deviance/Pearson."""
+    influencia = modelo.get_influence()
+    indices = pd.Index(modelo.model.data.row_labels)
+    resumen = pd.DataFrame({
+        "cook": influencia.cooks_distance[0],
+        "leverage": influencia.hat_matrix_diag,
+        "residuo_deviance": modelo.resid_deviance.to_numpy(),
+        "residuo_pearson": modelo.resid_pearson.to_numpy(),
+    }, index=indices)
+    if ubicaciones is not None:
+        ubicaciones = pd.Series(ubicaciones, index=indices)
+        resumen["Location"] = ubicaciones
+    resumen["cook_umbral"] = resumen["cook"] > 4 / len(resumen)
+    resumen["leverage_umbral"] = resumen["leverage"] > 2 * resumen["leverage"].mean()
+    return resumen
+
+
 def seleccionar_logistica(x, y, metodo, obligatorias=()):
     """Selecciona sobre un diseño fijo de entrenamiento mediante AIC o BIC."""
     if metodo not in {"stepwise_aic", "backward_bic"}:
@@ -308,7 +374,7 @@ def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, 
 def bootstrap_coeficientes(
     x_entrenamiento, y_entrenamiento, estrategia="median", *,
     n_resamples=N_REMUESTRAS, nivel_confianza=0.95, semilla=SEMILLA_DEFECTO,
-    balancear=False,
+    balancear=False, variables=None,
 ):
     """Bootstrap pareado de filas de entrenamiento con IC percentil.
 
@@ -321,20 +387,38 @@ def bootstrap_coeficientes(
     if not x_entrenamiento.index.equals(y_entrenamiento.index):
         raise ValueError("Predictores y objetivo deben tener los mismos índices y orden.")
 
-    def coeficientes(x, y):
-        preprocesamiento, modelo = ajustar_logistica(x, y, estrategia, balancear)
-        escala = preprocesamiento.named_steps["standardscaler"]
-        pendientes = modelo.params.iloc[1:] / escala.scale_
-        intercepto = modelo.params.iloc[0] - pendientes @ escala.mean_
-        return np.r_[intercepto, pendientes.reindex(x.columns)]
+    variables_ajuste = list(x_entrenamiento.columns if variables is None else variables)
+    if not variables_ajuste or not set(variables_ajuste).issubset(x_entrenamiento.columns):
+        raise ValueError("Las variables del modelo deben pertenecer al diseño de entrenamiento.")
 
-    estimacion = coeficientes(x_entrenamiento, y_entrenamiento)
-    distribucion = np.stack([
+    def coeficientes(x, y):
+        preprocesamiento = ajustar_preprocesamiento(x, estrategia)
+        x_transformado = preprocesamiento.transform(x)
+        modelo = ajustar_diseno_logistico(
+            x_transformado.loc[:, variables_ajuste], y, balancear
+        )
+        escala = preprocesamiento.named_steps["standardscaler"]
+        medias = pd.Series(escala.mean_, index=x.columns).reindex(variables_ajuste)
+        desviaciones = pd.Series(escala.scale_, index=x.columns).reindex(variables_ajuste)
+        estandarizados = modelo.params.reindex(["const", *variables_ajuste])
+        pendientes = estandarizados.iloc[1:] / desviaciones.to_numpy()
+        intercepto = estandarizados.iloc[0] - pendientes @ medias.to_numpy()
+        originales = np.r_[intercepto, pendientes.to_numpy()]
+        return originales, estandarizados.to_numpy()
+
+    estimacion, estimacion_estandarizada = coeficientes(
+        x_entrenamiento, y_entrenamiento
+    )
+    resultados = [
         coeficientes(x_entrenamiento.iloc[idx], y_entrenamiento.iloc[idx])
         for idx in indices_bootstrap(len(x_entrenamiento), n_resamples, semilla)
-    ])
+    ]
+    distribucion, distribucion_estandarizada = map(np.stack, zip(*resultados))
     inferior, superior = intervalo_percentil(distribucion, nivel_confianza, axis=0)
-    parametros = ["const", *x_entrenamiento.columns]
+    inferior_estandarizada, superior_estandarizada = intervalo_percentil(
+        distribucion_estandarizada, nivel_confianza, axis=0
+    )
+    parametros = ["const", *variables_ajuste]
     resumen = pd.DataFrame({
         "estimacion": estimacion, "ee_bootstrap": distribucion.std(axis=0, ddof=1),
         "ic_inf": inferior, "ic_sup": superior,
@@ -342,7 +426,20 @@ def bootstrap_coeficientes(
     resumen[["odds_ratio", "or_ic_inf", "or_ic_sup"]] = np.exp(
         resumen[["estimacion", "ic_inf", "ic_sup"]].to_numpy()
     )
+    resumen_estandarizado = pd.DataFrame({
+        "estimacion": estimacion_estandarizada,
+        "ee_bootstrap": distribucion_estandarizada.std(axis=0, ddof=1),
+        "ic_inf": inferior_estandarizada,
+        "ic_sup": superior_estandarizada,
+    }, index=parametros)
+    resumen_estandarizado[["odds_ratio", "or_ic_inf", "or_ic_sup"]] = np.exp(
+        resumen_estandarizado[["estimacion", "ic_inf", "ic_sup"]].to_numpy()
+    )
     return {
         "resumen": resumen, "distribucion": pd.DataFrame(distribucion, columns=parametros),
+        "resumen_estandarizado": resumen_estandarizado,
+        "distribucion_estandarizada": pd.DataFrame(
+            distribucion_estandarizada, columns=parametros
+        ),
         "n_remuestras": n_resamples, "nivel_confianza": nivel_confianza,
     }
