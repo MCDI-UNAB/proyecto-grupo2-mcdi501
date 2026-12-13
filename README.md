@@ -36,12 +36,17 @@ data/raw/         archivo fuente (raw); solo se versiona su README
 data/processed/   salidas de S1 que reutilizan las siguientes sumativas
 notebooks/        notebooks de Formativa 1 y Sumativa 1 (rutas citadas en el PDF de S1)
 S2/               entregables de la Sumativa 2 (sumativa_2.ipynb y resultados_validados.csv)
+S3/               entregables de la Sumativa 3 (sumativa_3.ipynb, bootstrap e impacto de la imputación)
 src/              funciones que usan los notebooks
 docs/             decisiones del grupo y ficha descriptiva
 informes/         fuentes de los informes
 ```
 
 ## Notebooks y trazabilidad
+
+### Sumativa 3
+
+[`S3/sumativa_3.ipynb`](S3/sumativa_3.ipynb) es el notebook maestro de la Sumativa 3: imputación por regresión y comparación de tres estrategias, tres modelos de regresión logística (M1 de dominio, M2 *stepwise* por AIC y M3 reducido), diagnóstico de supuestos, evaluación con los costos de la S2, *bootstrap* del modelo final e impacto de la imputación. Parte de los resultados de la S1 ([`data/processed/`](data/processed/README.md)) y de la S2 ([`S2/resultados_validados.csv`](S2/resultados_validados.csv)) y usa las funciones de [`src/modelos.py`](src/modelos.py). Detalle en [`S3/README.md`](S3/README.md).
 
 ### Sumativa 2
 

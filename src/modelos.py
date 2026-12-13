@@ -911,3 +911,40 @@ def comparar_imputacion_modelo_final(
         "sunshine_desempeno": pd.DataFrame(filas_sol),
         "sunshine_coeficientes": pd.DataFrame(filas_sol_coef).set_index("parametro"),
     }
+
+
+def reducir_logistica(x, y, variables, tolerancia_auc=0.01):
+    """Modelo reducido por eliminación hacia atrás desde ``variables``.
+
+    En cada paso retira la variable cuya salida aumenta menos la devianza del
+    modelo ponderado y conserva el modelo más pequeño cuyo AUC de
+    entrenamiento cae a lo más ``tolerancia_auc`` respecto del modelo inicial.
+    Solo usa el conjunto de entrenamiento.
+    """
+    from sklearn.metrics import roc_auc_score
+
+    def ajustar(subconjunto):
+        modelo = ajustar_diseno_logistico(x.loc[:, list(subconjunto)], y)
+        prob = modelo.predict(sm.add_constant(x.loc[:, list(subconjunto)], has_constant="add"))
+        return modelo, float(roc_auc_score(y, prob))
+
+    actual = list(variables)
+    modelo, auc_inicial = ajustar(actual)
+    historial = [{"retirada": "—", "n_predictores": len(actual), "predictores": ", ".join(actual),
+                  "auc_entrenamiento": auc_inicial, "caida_auc": 0.0, "bic": modelo.bic}]
+    seleccion = list(actual)
+    while len(actual) > 1:
+        candidatos = []
+        for variable in actual:
+            resto = [v for v in actual if v != variable]
+            modelo_r, auc_r = ajustar(resto)
+            candidatos.append((-2 * modelo_r.llf, variable, resto, auc_r, modelo_r.bic))
+        _, variable, actual, auc_r, bic_r = min(candidatos, key=lambda t: t[0])
+        caida = auc_inicial - auc_r
+        historial.append({"retirada": variable, "n_predictores": len(actual),
+                          "predictores": ", ".join(actual), "auc_entrenamiento": auc_r,
+                          "caida_auc": caida, "bic": bic_r})
+        if caida > tolerancia_auc:
+            break
+        seleccion = list(actual)
+    return seleccion, pd.DataFrame(historial)
