@@ -25,6 +25,7 @@ Registradas en [`docs/decisiones.md`](../docs/decisiones.md) y basadas en el fee
 
 - **Carga de datos:** `cargar_datos()` desde [`src/calidad.py`](../src/calidad.py), que verifica el SHA-256 de `data/raw/weatherAUS.csv`.
 - **Modelos:** [`src/modelos.py`](../src/modelos.py) (partición, imputación, ajuste ponderado, selección y reducción de modelos, diagnóstico, evaluación, *bootstrap* por IRLS e impacto de la imputación).
+- **Figuras:** [`src/figuras.py`](../src/figuras.py) aplica coma decimal y punto de miles a ejes y textos, como en las figuras de S1 y S2.
 - **Insumos de S1 y S2:** [`data/processed/`](../data/processed/README.md) y [`S2/resultados_validados.csv`](../S2/resultados_validados.csv).
 - **Semilla fija:** `42`.
 
