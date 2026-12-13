@@ -16,6 +16,7 @@
 \usepackage{hyperref}
 \usepackage{xurl}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage[font=small,labelfont=bf]{caption}
 
 \addto\captionsspanish{\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Bibliografía}}
@@ -155,7 +156,7 @@ C: regresión                 & 100\,\%      & 3,13 & $-0{,}396$ & 0,334 & 0,068
 \end{tabular}
 \end{table}
 
-\textbf{Decisión.} Se elige \textbf{C}. A preserva mejor las distribuciones porque descarta más de la mitad de los datos y deja fuera estaciones completas; entre las dos estrategias que cubren el 100\,\%, C reduce la pérdida combinada de dispersión y correlación de 0,107 a 0,068.
+\textbf{Decisión.} Se elige \textbf{C}. A preserva mejor las distribuciones porque descarta más de la mitad de los datos y deja fuera estaciones completas; entre las dos estrategias que cubren el 100\,\%, C reduce la pérdida combinada de dispersión y correlación de 0,107 a 0,068. La comparación de las tres estrategias sobre el modelo final, como pide el enunciado, está en la Sección~3.
 
 \section{Clasificación mediante regresión logística}
 
@@ -279,6 +280,9 @@ B: mediana          & 99.535 & 100\,\%   & 0,858 & 75,74\,\% & 0,880 & 80,13\,\%
 \subsection{Resumen ejecutivo}
 Con 142.193 días de 49 estaciones, se construyó un modelo para anticipar si lloverá al día siguiente. El modelo final (M2) usa nueve variables medidas hoy y ordena correctamente un día lluvioso por encima de uno seco en el 86\,\% de las parejas (AUC 0,861); con pesos de clase avisa el 76\,\% de los días con lluvia, frente al 47\,\% de la Formativa 2. La humedad de la tarde, la ráfaga máxima y la lluvia del día aumentan el riesgo; las horas de sol y la presión lo reducen. Fijando el umbral de aviso según el costo de cada error (de 0,50 a 0,10), el costo esperado es entre un 15 y un 18\,\% menor que con la mejor regla de la S2.
 
+\subsection{Introducción}
+Anticipar si lloverá al día siguiente es una decisión con costos asimétricos: no avisar una lluvia que llega tiene un costo distinto que emitir una falsa alarma. El proyecto usa las observaciones diarias de 49 estaciones australianas entre 2007 y 2017 (Bureau of Meteorology, 2010; Young, 2020) y se desarrolló en tres fases. La S1 describió los datos y midió asociaciones con intervalos y pruebas clásicas; la S2 las validó con remuestreo y simulación, y estimó el costo de cada tipo de error. Esta S3 responde la pregunta final: \textbf{¿qué condiciones medidas hoy permiten anticipar la lluvia de mañana y con qué umbral conviene avisar?} Para ello trata los faltantes (Sección~1), ajusta y valida tres regresiones logísticas (Sección~2), mide el efecto de la imputación (Sección~3) e integra los resultados en esta sección.
+
 \subsection{Metodología integrada: de la S1 a la S3}
 Cada fase fijó decisiones de la siguiente (Tabla~\ref{tab:trazab}). La S1 describió los datos y midió asociaciones; la S2 las validó con remuestreo y mostró qué incertidumbre ignoraban los métodos clásicos; la S3 las convierte en un modelo y le aplica la misma validación.
 
@@ -298,6 +302,30 @@ Faltantes concentrados en estaciones (\texttt{Sunshine}: 19 sin sensor) & Recome
 Pares redundantes de temperaturas y presiones & VIF de 33,6 y 13,1 & Solo \texttt{MaxTemp}, \texttt{MinTemp} y \texttt{Pressure3pm}: VIF bajo 6,3 \\
 Valores extremos de \texttt{Rainfall} (hasta 371~mm) & Cambian la correlación, pero pueden ser reales & Se conservan en el modelo \\
 Tasa de lluvia de 22,42\,\% & IC por estación 8,4 veces más ancho; costos por Monte Carlo & Pesos de clase, umbrales de costo y \textit{bootstrap} por estación \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Resultados integrados}
+La Tabla~\ref{tab:integ} reúne los resultados que sustentan la decisión final; cada uno se desarrolla en la sección indicada.
+
+\begin{table}[H]
+\centering
+\caption{Resultados integrados del proyecto.}
+\label{tab:integ}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.22\textwidth}p{0.62\textwidth}p{0.08\textwidth}@{}}
+\toprule
+Tema & Resultado & Sección \\
+\midrule
+Datos faltantes & Imputación por regresión ajustada en entrenamiento: cubre el 100\,\% de los datos (la eliminación, el 45\,\%) y conserva mejor la dispersión y las correlaciones de la S1 que la mediana (pérdida 0,068 frente a 0,107). & 1 \\
+Modelo final & M2, nueve variables: AUC 0,861, recall 76,21\,\% y Brier 0,114 en prueba; menor AIC, BIC y costo que M1 y M3. & 2.2, 2.5 \\
+Efectos & Por 1 DE: humedad de la tarde OR 2,69 y ráfaga máxima 1,65 aumentan el riesgo; horas de sol 0,60 y presión de la tarde 0,60 lo reducen. & 2.2 \\
+Estabilidad & 8 de 9 variables mantienen su efecto al remuestrear estaciones completas; \texttt{MinTemp} es inestable (IC por estación de 0,805 a 1,065). & 2.3 \\
+Decisión & Con los umbrales de costo de la S2, costo entre 15,3 y 18,1\,\% menor que la mejor regla simulada; con fechas posteriores, AUC 0,851. & 2.5 \\
+Imputación & Signos y significancia iguales en las tres estrategias; en la prueba común la regresión empata con la eliminación (AUC 0,881 y 0,882) cubriendo toda la red. & 3 \\
+\texttt{Sunshine} & Mejora el AUC donde hay sensor (0,864 a 0,872) y no aporta en las 19 estaciones sin él (0,843 a 0,840). & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}

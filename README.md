@@ -35,6 +35,7 @@ jupyter lab
 data/raw/         archivo fuente (raw); solo se versiona su README
 data/processed/   salidas de S1 que reutilizan las siguientes sumativas
 notebooks/        notebooks de Formativa 1 y Sumativa 1 (rutas citadas en el PDF de S1)
+S1/               índice de la Sumativa 1 (sus archivos siguen en notebooks/, data/processed/ e informes/)
 S2/               entregables de la Sumativa 2 (sumativa_2.ipynb y resultados_validados.csv)
 S3/               entregables de la Sumativa 3 (sumativa_3.ipynb, bootstrap e impacto de la imputación)
 src/              funciones que usan los notebooks
