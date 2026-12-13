@@ -1,0 +1,342 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== Codificación, idioma y fuentes =============
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands,es-noitemize]{babel}
+
+% ===================== Página y utilidades ========================
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+
+\addto\captionsspanish{\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Bibliografía}}
+
+% ===================== Escala de grises (sin color) ================
+\definecolor{negro}{RGB}{0,0,0}
+\definecolor{gris}{RGB}{90,90,90}
+\definecolor{grisclaro}{RGB}{150,150,150}
+
+% ===================== Hipervínculos (negro) =======================
+\hypersetup{colorlinks=true, linkcolor=negro, urlcolor=negro, citecolor=negro}
+
+% ===================== Estilo de títulos ===========================
+\titleformat{\section}{\large\bfseries\color{negro}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{negro}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titlespacing*{\subsection}{0pt}{0.7em}{0.2em}
+
+% ===================== Pie de página ===============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize\color{gris}Magíster en Ciencia de Datos e Inteligencia Artificial}
+\fancyfoot[R]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ===================== Datos del grupo ==============================
+\newcommand{\proyTitulo}{Modelos para anticipar la lluvia del día siguiente en Australia (\textit{Rain in Australia})}
+\newcommand{\proyIntegrantes}{Bertgil González Olmos, Daniel Rojas Sánchez, Christian Siebert Aguilera y Oscar Salgado Sanhueza}
+\newcommand{\proyDataset}{\textit{Rain in Australia} (\texttt{weatherAUS.csv})}
+\newcommand{\proyDocente}{Jean Paul Maidana González}
+\newcommand{\proyFecha}{13/12/2026}
+\newcommand{\proyRepo}{\url{https://github.com/MCDI-UNAB/proyecto-grupo2-mcdi501}}
+\newcommand{\proyVideo}{\textbf{[enlace del video]}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=0.05em,topsep=0.15em,leftmargin=1.3em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\AtBeginDocument{\spanishplainpercent} % el espacio antes de % ya se escribe con \,
+
+
+\begin{document}
+\pagenumbering{gobble}
+
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.0cm}
+\includegraphics[height=4.4cm]{logo_unab.png}\\[1.3cm]
+
+{\footnotesize\color{gris}\MakeUppercase{Magíster en Ciencia de Datos e Inteligencia Artificial}}\\[0.15cm]
+{\footnotesize\color{grisclaro}MCDI501: Estadística Computacional para la Toma de Decisiones}\\[2.0cm]
+
+{\Large\bfseries\color{negro} Evaluación Sumativa 3}\\[0.45cm]
+{\large\color{negro} Modelamiento Predictivo Integrado}\\[1.0cm]
+
+{\small\itshape\color{gris} Informe técnico grupal}
+\end{center}
+
+\vspace{1.6cm}
+
+\begin{flushleft}
+\setlength{\extrarowheight}{5pt}
+\begin{tabular}{@{}>{\bfseries\color{negro}}l p{0.68\textwidth}@{}}
+Título del proyecto: & \proyTitulo \\
+Integrantes:         & \proyIntegrantes \\
+Dataset:             & \proyDataset \\
+Docente:             & \proyDocente \\
+Fecha:               & \proyFecha \\
+Repositorio GitHub:  & \proyRepo \\
+Video:               & \proyVideo \\
+\end{tabular}
+\end{flushleft}
+
+\clearpage
+\pagenumbering{arabic}
+{\setlength{\parskip}{0pt}\small\tableofcontents}
+\clearpage
+
+\section{Manejo de datos faltantes}
+Todo el análisis está en el notebook \texttt{S3/sumativa\_3.ipynb} (semilla 42), con las funciones de \texttt{src/modelos.py}, y parte de los resultados guardados de la S1 y de la S2 en el repositorio. Los datos son las observaciones diarias de 49 estaciones australianas (Bureau of Meteorology, 2010; Williams, 2011; Young, 2020): 142.193 filas con \texttt{RainTomorrow}, de las cuales el 22,42\,\% son días seguidos de lluvia. La partición se fija antes de tratar los faltantes: 70/30 estratificada por \texttt{RainTomorrow}, con 99.535 filas de entrenamiento y 42.658 de prueba, ambas con 22,42\,\% de lluvia. Toda imputación, escala y selección se aprende solo con el entrenamiento.
+
+\subsection{Referencia al análisis de faltantes de la S1}
+La S1 encontró que solo el 38,79\,\% de las filas no tiene ningún faltante y que los faltantes \textbf{no son completamente aleatorios}: las estaciones que nunca registran una variable explican el 76,1\,\% de los faltantes de \texttt{Sunshine} (48,01\,\% faltante; 19 estaciones), el 72,5\,\% de \texttt{Evaporation} (43,17\,\%; 16), el 58,9\,\% de \texttt{Cloud3pm} (40,81\,\%; 12) y el 80,6\,\% de \texttt{Pressure3pm} (10,33\,\%; 4). Por eso se descarta MCAR (Little \& Rubin, 2019). Que la ausencia dependa de \texttt{Location}, una variable observada, es compatible con MAR; aun así no se puede descartar MNAR, por ejemplo si el registro de horas de sol dependiera de la propia insolación. \texttt{Evaporation} se excluye del diseño: tiene 43,17\,\% de faltantes y no figura entre las asociaciones estables de la S2.
+
+\subsection{Imputación mediante regresión lineal múltiple}
+Para cada una de las 11 variables numéricas con faltantes que entran en algún modelo se ajusta una regresión lineal con 3 a 5 auxiliares elegidos por su correlación de Pearson en entrenamiento, priorizando los pares que la S1 midió y la S2 validó como estables (por ejemplo, \texttt{MaxTemp}–\texttt{Temp3pm}, $r=0{,}985$, y \texttt{Pressure9am}–\texttt{Pressure3pm}, $r=0{,}961$). Cada regresión usa los casos completos de su variable y sus auxiliares; el 20\,\% de esos casos se reserva para medir el desempeño. La imputación es encadenada: \texttt{Cloud3pm} se completa con \texttt{Sunshine} cuando existe y luego ayuda a completar \texttt{Sunshine}; si aun falta un auxiliar se usa su mediana de entrenamiento, y lo imputado se acota al rango observado (van Buuren, 2018).
+
+\begin{table}[!htbp]
+\centering
+\caption{Regresiones de imputación: desempeño en el 20\,\% retenido y valores imputados (entrenamiento y prueba).}
+\label{tab:imput}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrr@{\hspace{10pt}}lrrrr@{}}
+\toprule
+Variable & $R^2$ & RMSE & VIF máx. & Imputados & Variable & $R^2$ & RMSE & VIF máx. & Imputados \\
+\midrule
+\texttt{Sunshine} (h)        & 0,679 & 2,15  & 1,79 & 67.816 & \texttt{Humidity3pm} (\%)    & 0,589 & 13,30 & 1,45 & 3.610 \\
+\texttt{Cloud3pm} (octas)    & 0,543 & 1,80  & 2,32 & 57.094 & \texttt{Humidity9am} (\%)    & 0,530 & 12,95 & 1,64 & 1.774 \\
+\texttt{Pressure3pm} (hPa)   & 0,934 & 1,81  & 5,56 & 13.981 & \texttt{Rainfall} (mm)       & 0,087 & 9,38  & 1,38 & 1.406 \\
+\texttt{Pressure9am} (hPa)   & 0,930 & 1,89  & 1,48 & 14.014 & \texttt{MinTemp} ($^\circ$C)        & 0,838 & 2,56  & 4,76 & 637 \\
+\texttt{WindGustSpeed} (km/h)& 0,563 & 8,89  & 1,35 & 9.270  & \texttt{MaxTemp} ($^\circ$C)        & 0,972 & 1,19  & 5,55 & 322 \\
+\texttt{Temp3pm} ($^\circ$C)        & 0,974 & 1,11  & 5,08 & 2.726  &                              &       &       &      &  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Supuestos y desempeño.} Las temperaturas y presiones se predicen muy bien ($R^2$ de 0,84 a 0,97); humedad, nubosidad, ráfagas y \texttt{Sunshine} de forma moderada ($R^2$ de 0,53 a 0,68), y \texttt{Rainfall} casi nada ($R^2=0{,}087$), por su cola larga. La prueba de Breusch y Pagan (1979) detecta varianza no constante en las 11 regresiones, lo que no sesga las predicciones pero sí indica que su precisión cambia con el rango; los VIF de los auxiliares quedan bajo 5,6. La validación solo puede hacerse en casos observados: en las 19 estaciones que nunca midieron \texttt{Sunshine}, la imputación extrapola relaciones aprendidas en otras estaciones.
+
+\subsection{Comparación de estrategias de imputación}
+Se comparan tres estrategias sobre las siete columnas del modelo de dominio (M1): \textbf{A}, eliminación de filas incompletas; \textbf{B}, mediana numérica y moda binaria; y \textbf{C}, la regresión anterior (Tabla~\ref{tab:estrat}). A conserva solo el 45,25\,\% del entrenamiento (45.041 filas; la S1 ya había visto que con las 16 numéricas completas quedaría el 40,9\,\%). B mantiene todas las filas pero deforma las variables con muchos faltantes: la desviación estándar de \texttt{Sunshine} baja de 3,78 a 2,77 horas y su correlación con el objetivo se atenúa de $-0{,}451$ (S1) a $-0{,}323$. C conserva mejor la dispersión y las correlaciones de la S1.
+
+\begin{table}[!htbp]
+\centering
+\caption{Estrategias en entrenamiento: cobertura, dispersión de \texttt{Sunshine} y correlaciones con \texttt{RainTomorrow} frente a la S1.}
+\label{tab:estrat}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Cobertura & DE de \texttt{Sunshine} (h) & $r$ \texttt{Sunshine} & $r$ \texttt{Cloud3pm} & Pérdida combinada \\
+\midrule
+S1 (casos válidos)            & ---          & 3,78 (observada) & $-0{,}451$ & 0,382 & --- \\
+A: eliminación               & 45,25\,\%    & 3,77 & $-0{,}454$ & 0,392 & 0,033 \\
+B: mediana y moda            & 100\,\%      & 2,77 & $-0{,}323$ & 0,295 & 0,107 \\
+C: regresión                 & 100\,\%      & 3,13 & $-0{,}396$ & 0,334 & 0,068 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Decisión.} Se elige \textbf{C}. A preserva mejor las distribuciones porque descarta más de la mitad de los datos y deja fuera estaciones completas; entre las dos estrategias que cubren el 100\,\%, C reduce la pérdida combinada de dispersión y correlación de 0,107 a 0,068.
+
+\section{Clasificación mediante regresión logística}
+
+\subsection{Preparación de datos informada por la S1}
+Se usa el dataset con la estrategia C y la partición estratificada 70/30, como indicó el docente; la partición por fecha queda como análisis adicional. Siguiendo la S2, los valores altos de \texttt{Rainfall} (25.578 sobre la valla de 2,0~mm, máximo 371~mm) se conservan porque pueden ser reales. Las numéricas se estandarizan con media y desviación de entrenamiento, y \texttt{RainToday} se codifica 0/1. Como \texttt{RainToday} es \texttt{Rainfall} mayor que 1~mm, ningún modelo usa ambas. Para compensar el 22,42\,\% de días con lluvia, las clases se ponderan con $w_c=n/(2n_c)$: 2,230 para los días seguidos de lluvia y 0,644 para el resto (King \& Zeng, 2001). Los modelos se ajustan como GLM binomial con statsmodels (Seabold \& Perktold, 2010) y las métricas se calculan con scikit-learn (Pedregosa et al., 2011).
+
+\subsection{Selección de variables informada por la S1 y la S2}
+Con las 11 variables continuas, el VIF de \texttt{Temp3pm} llega a 50,6 y el de \texttt{MaxTemp} a 44,0; al dejar de temperaturas y presiones solo \texttt{MaxTemp}, \texttt{MinTemp} y \texttt{Pressure3pm}, quedan en 2,2, 2,3 y 1,3. Sobre esa base se construyen tres modelos (Tabla~\ref{tab:modelos}):
+\begin{itemize}
+  \item \textbf{M1, de dominio (7 variables).} \texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{Cloud3pm} (correlaciones de $-0{,}451$, $+0{,}446$ y $+0{,}382$ en la S1, estables en la S2), \texttt{RainToday} (45,79\,\% de lluvia al día siguiente si llovió hoy frente a 15,05\,\% en entrenamiento; la S2 lo validó por permutación) y \texttt{MaxTemp}, \texttt{MinTemp} y \texttt{Pressure3pm} ($r=-0{,}226$ con el objetivo).
+  \item \textbf{M2, \textit{stepwise} por AIC (9 variables).} Selección bidireccional (Akaike, 1974) sobre las candidatas sin redundancias: las de M1 con \texttt{Rainfall} en lugar de \texttt{RainToday}, más \texttt{WindGustSpeed} y \texttt{Humidity9am}. Incorpora las nueve.
+  \item \textbf{M3, reducido (4 variables).} El \textit{backward} por BIC (Schwarz, 1978) desde las mismas candidatas llega a M2, porque con 99.535 filas su penalización no compensa retirar variables. Por eso M3 se obtiene eliminando desde M2 la variable que menos aporta a la devianza, mientras el AUC de entrenamiento caiga a lo más 0,01: quedan \texttt{Pressure3pm}, \texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{WindGustSpeed}.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\caption{Los tres modelos en la prueba estratificada (umbral 0,5 sobre el puntaje ponderado). Brier tras corregir las odds por el peso de clase.}
+\label{tab:modelos}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Modelo & Variables & AIC & BIC & VIF máx. & Accuracy & Precision & Recall & F1 & AUC & Brier \\
+\midrule
+M1 (dominio)        & 7 & 95.521,5 & 95.597,5 & 6,28 & 77,34\,\% & 49,65\,\% & 75,76\,\% & 0,600 & 0,851 & 0,117 \\
+\textbf{M2 (AIC)}   & 9 & \textbf{92.887,5} & \textbf{92.982,6} & 5,94 & \textbf{78,37\,\%} & \textbf{51,17\,\%} & \textbf{76,21\,\%} & \textbf{0,612} & \textbf{0,861} & \textbf{0,114} \\
+M3 (reducido)       & 4 & 93.617,0 & 93.664,6 & 1,83 & 78,04\,\% & 50,68\,\% & 76,05\,\% & 0,608 & 0,858 & 0,115 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Coeficientes y \textit{odds ratios}.} En los tres modelos los signos coinciden con los de la S1 y la S2; la Tabla~\ref{tab:or} los muestra para el modelo final. En M2, la humedad de la tarde es el predictor más fuerte: cada 10 puntos porcentuales multiplican los odds de lluvia al día siguiente por 1,62 (IC 95\,\% BCa [1,59; 1,64]); cada 10~km/h de ráfaga máxima, por 1,46 [1,44; 1,49]; y 10~mm de lluvia del día, por 1,24 [1,20; 1,29]. En sentido contrario, cada hora de sol los multiplica por 0,85 [0,84; 0,86] y cada 5~hPa de presión de la tarde por 0,69 [0,67; 0,70]. Un OR de 1,62 multiplica los odds, no la probabilidad (Hosmer et al., 2013). En M1, que la lluvia de hoy pase de No a Yes multiplica los odds por 1,92 [1,83; 2,00].
+
+\subsection{Evaluación de estabilidad mediante \textit{bootstrap}}
+Igual que en la S2, el modelo final se reajusta en 10.000 remuestras de las filas de entrenamiento, con los mismos pesos de clase, y además en 10.000 remuestras de estaciones completas (49 bloques), porque la S2 mostró que la dependencia por estación ensancha mucho los intervalos (Efron, 1979, 1987; Efron \& Tibshirani, 1994; Field \& Welsh, 2007). Convergieron todas. La imputación y la escala de entrenamiento se mantienen fijas, de modo que estos intervalos no incluyen la incertidumbre de la imputación (Sección~3).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textit{Odds ratios} del modelo final M2 por una desviación estándar, con IC 95\,\% de Wald y BCa (\textit{bootstrap} simple y por estación), y razón entre el error estándar \textit{bootstrap} y el de Wald. Inestable: el IC por estación cruza 1. $^{*}$Límite inferior por estación cercano a 1.}
+\label{tab:or}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccl@{}}
+\toprule
+Variable & OR & Wald & BCa simple & BCa por estación & EE simple/Wald & EE est./Wald & Estabilidad \\
+\midrule
+\texttt{Humidity3pm}   & 2,690 & [2,611; 2,772] & [2,600; 2,786] & [2,366; 3,044] & 1,16 & 4,15 & Estable \\
+\texttt{WindGustSpeed} & 1,647 & [1,617; 1,678] & [1,610; 1,685] & [1,507; 1,777] & 1,22 & 4,45 & Estable \\
+\texttt{MaxTemp}       & 1,208 & [1,161; 1,257] & [1,149; 1,269] & [1,020; 1,414] & 1,24 & 4,11 & Estable$^{*}$ \\
+\texttt{Rainfall}      & 1,199 & [1,172; 1,227] & [1,165; 1,237] & [1,137; 1,291] & 1,29 & 2,70 & Estable \\
+\texttt{Cloud3pm}      & 1,184 & [1,156; 1,213] & [1,150; 1,220] & [1,092; 1,277] & 1,21 & 3,24 & Estable \\
+\texttt{Humidity9am}   & 1,144 & [1,117; 1,173] & [1,111; 1,180] & [1,032; 1,272] & 1,24 & 4,23 & Estable$^{*}$ \\
+\texttt{MinTemp}       & 0,913 & [0,883; 0,944] & [0,876; 0,950] & [0,805; 1,065] & 1,23 & 4,17 & \textbf{Inestable} \\
+\texttt{Sunshine}      & 0,602 & [0,584; 0,620] & [0,581; 0,623] & [0,565; 0,641] & 1,17 & 2,13 & Estable \\
+\texttt{Pressure3pm}   & 0,597 & [0,585; 0,610] & [0,583; 0,612] & [0,534; 0,672] & 1,20 & 5,68 & Estable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{../S3/figuras/s3_bootstrap_forest_or.pdf}
+\caption{\textit{Odds ratios} del modelo final con IC 95\,\% de Wald, \textit{bootstrap} simple (BCa) y \textit{bootstrap} por estación (BCa), en escala logarítmica. \texttt{MinTemp} es el único que cruza el 1.}
+\label{fig:forest}
+\end{figure}
+
+\textbf{Lectura.} Con remuestreo simple, el error estándar es 1,16 a 1,30 veces el de Wald: los pesos de clase hacen que Wald trate cada día lluvioso como 2,23 observaciones independientes y subestime la incertidumbre, por eso la referencia son los intervalos \textit{bootstrap}. Por estación, los errores estándar suben a 2,1--5,7 veces los de Wald, en línea con la S2. \textbf{\texttt{MinTemp} es el único parámetro inestable}: significativo con Wald y con el \textit{bootstrap} simple, pero su intervalo por estación cruza 1 (OR entre 0,805 y 1,065). Tiene el menor efecto del modelo y comparte información con \texttt{MaxTemp} (VIF de 4,1 y 5,9), así que su signo depende de qué estaciones entran. \texttt{MaxTemp} y \texttt{Humidity9am} conservan el signo, con límites inferiores próximos a 1. Humedad, ráfagas, presión, sol, nubosidad y lluvia del día forman un núcleo robusto (Figura~\ref{fig:forest}).
+
+\subsection{Diagnóstico de supuestos}
+\textbf{Multicolinealidad:} VIF máximo de 6,28 en M1, 5,94 en M2 y 1,83 en M3, todos bajo 6,3. \textbf{Linealidad en el logit:} el logit empírico por deciles es casi lineal en todas las continuas ($|r|$ entre 0,80 y 0,99); hay desvíos leves en \texttt{MinTemp}, \texttt{Cloud3pm} y \texttt{Rainfall}, esta última con solo 4 deciles distintos por su cola larga, que podrían abordarse con transformaciones o \textit{splines}. \textbf{Influencia:} la mayor distancia de Cook es 0,0057 en M2 (Cook, 1977), muy lejos de 1; \texttt{AliceSprings}, la estación más influyente en la S2, no domina aquí. \textbf{Residuos:} el percentil 95 de los residuos de devianza es cercano a 1,2 en los tres modelos; el mayor residuo de Pearson de M2 (138,6) corresponde a un solo día de \texttt{CoffsHarbour} sin efecto apreciable en los coeficientes (Pregibon, 1981). Ningún diagnóstico obliga a cambiar la especificación.
+
+\subsection{Evaluación de desempeño predictivo}
+\textbf{Matrices de confusión.} En prueba, con umbral 0,5, M2 acierta 7.288 de los 9.563 días seguidos de lluvia (recall 76,21\,\%) y emite 6.954 falsas alarmas entre 33.095 días secos; M1 y M3 quedan muy cerca (Tabla~\ref{tab:modelos}). Entrenamiento y prueba casi coinciden (AUC 0,860 y 0,861 en M2), sin señal de sobreajuste. \textbf{Pesos de clase.} Sin ponderar, M2 anuncia solo el 48,68\,\% de los días con lluvia, como la Formativa 2 (46,54\,\%); con pesos llega a 76,21\,\% sin perder AUC. \textbf{Curvas ROC y calibración.} El AUC de prueba es 0,861 en M2, 0,858 en M3 y 0,851 en M1, la categoría «bueno» de la escala del curso (Hanley \& McNeil, 1982). Al corregir las odds por el peso de clase, las probabilidades quedan calibradas: el puntaje de Brier (1950) de M2 baja de 0,151 a 0,114 y la probabilidad media predicha (22,52\,\%) reproduce la tasa real (Figura~\ref{fig:roc}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S3/figuras/s3_roc_y_calibracion.pdf}
+\caption{(A) Curvas ROC de M1, M2 y M3 en la prueba estratificada y de M2 con fechas posteriores; los puntos marcan los umbrales de costo de la S2. (B) Calibración de M2 por deciles antes y después de corregir por los pesos de clase.}
+\label{fig:roc}
+\end{figure}
+
+\textbf{Costos de la S2.} Con los umbrales $p^*=C_F/(C_F+C_O)$ del Monte Carlo de la S2, M2 tiene el menor costo medio por día en los cuatro escenarios: 0,158, 0,255, 0,373 y 0,509 (en unidades de una falsa alarma) para $C_O/C_F$ de 1, 2, 4 y 9, entre 15,3 y 18,1\,\% menos que la regla de humedad simulada en la S2 (0,187 a 0,617). Cuando una omisión cuesta 9 falsas alarmas, el umbral baja a 0,10 y el recall sube a 91,69\,\%. \textbf{Fechas posteriores.} Entrenando hasta el 12 de enero de 2015 y probando después, M2 mantiene un AUC de 0,851 (0,858, 0,845 y 0,849 en 2015, 2016 y 2017) y un recall de 73,92\,\%.
+
+\textbf{Modelo final: M2.} Tiene el mayor AUC, recall, F1 y menor Brier, el menor AIC y BIC y el menor costo en los cuatro escenarios, y se sostiene con fechas posteriores. M3 queda como alternativa parsimoniosa: con 4 variables pierde solo 0,003 de AUC.
+
+\section{Análisis comparativo del impacto de la imputación}
+El modelo final se reajusta con las tres estrategias y la misma partición. Para no confundir el efecto de la imputación con el de perder filas, se evalúa en la prueba propia de cada estrategia y en la \textbf{prueba común} de las 18.226 filas que A puede predecir (Tabla~\ref{tab:impacto}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Modelo final M2 con cada estrategia. $\beta$: coeficiente estandarizado de \texttt{Sunshine} (lugar en importancia).}
+\label{tab:impacto}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & Entrenamiento & \multicolumn{3}{c}{Prueba propia} & \multicolumn{3}{c}{Prueba común (18.226)} & $\beta$ \texttt{Sunshine} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Estrategia & filas & Cobertura & AUC & Recall & AUC & Recall & F1 & \\
+\midrule
+A: eliminación      & 42.270 & 42,73\,\% & 0,882 & 78,54\,\% & 0,882 & 78,54\,\% & 0,637 & $-0{,}640$ (lugar 2) \\
+B: mediana          & 99.535 & 100\,\%   & 0,858 & 75,74\,\% & 0,880 & 80,13\,\% & 0,627 & $-0{,}353$ (lugar 4) \\
+\textbf{C: regresión} & 99.535 & 100\,\% & 0,861 & 76,21\,\% & 0,881 & 78,42\,\% & 0,636 & $-0{,}508$ (lugar 3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{¿Cambian las conclusiones?} Los nueve coeficientes conservan su signo y su significancia en las tres estrategias, así que la lectura meteorológica no cambia. Sí cambian las magnitudes: la mediana aplasta el efecto de \texttt{Sunshine} en un 45\,\% y lo baja al cuarto lugar, y casi anula los de \texttt{MaxTemp} y \texttt{MinTemp}; la regresión recupera la mayor parte. \textbf{El AUC más alto de A es un artefacto de selección}: descarta el 57\,\% de las filas de prueba, incluidas las estaciones peor instrumentadas. Sobre las mismas 18.226 filas, C prácticamente empata con A (0,881 frente a 0,882) y cubre toda la red; B queda por detrás en AUC y F1.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../S3/figuras/s3_impacto_sunshine.pdf}
+\caption{(A) AUC del modelo final sin \texttt{Sunshine} y con \texttt{Sunshine} imputada por regresión, según si la estación mide la variable. (B) Cambio de los coeficientes estandarizados al retirar \texttt{Sunshine}.}
+\label{fig:sunshine}
+\end{figure}
+
+\textbf{\texttt{Sunshine}: con o sin la variable.} Como pidió el docente, se compara el modelo final sin \texttt{Sunshine} con el que la imputa por regresión ajustada en entrenamiento (Figura~\ref{fig:sunshine}). En toda la prueba, incluirla sube el AUC de 0,856 a 0,861; en las 30 estaciones que la miden, de 0,864 a 0,872. En las 19 estaciones que nunca la miden no aporta: el AUC pasa de 0,843 a 0,840 y el recall de 75,85 a 74,41\,\%. Sin \texttt{Sunshine}, \texttt{Cloud3pm} absorbe la señal de radiación (su coeficiente sube de 0,169 a 0,465). \textbf{Recomendación:} usar la imputación por regresión ajustada solo en entrenamiento como estrategia única; si el modelo se pusiera en operación, aplicar el modelo con \texttt{Sunshine} donde hay sensor y el de 8 variables en las 19 estaciones sin él. \textbf{Limitación:} la imputación es determinística y no propaga su incertidumbre; para hacerlo haría falta imputación múltiple (van Buuren, 2018).
+
+\section{Informe final integrado}
+
+\subsection{Resumen ejecutivo}
+Con 142.193 días de 49 estaciones, se construyó un modelo para anticipar si lloverá al día siguiente. El modelo final (M2) usa nueve variables medidas hoy y ordena correctamente un día lluvioso por encima de uno seco en el 86\,\% de las parejas (AUC 0,861); con pesos de clase avisa el 76\,\% de los días con lluvia, frente al 47\,\% de la Formativa 2. La humedad de la tarde, la ráfaga máxima y la lluvia del día aumentan el riesgo; las horas de sol y la presión lo reducen. Fijando el umbral de aviso según el costo de cada error (de 0,50 a 0,10), el costo esperado es entre un 15 y un 18\,\% menor que con la mejor regla de la S2.
+
+\subsection{Metodología integrada: de la S1 a la S3}
+Cada fase fijó decisiones de la siguiente (Tabla~\ref{tab:trazab}). La S1 describió los datos y midió asociaciones; la S2 las validó con remuestreo y mostró qué incertidumbre ignoraban los métodos clásicos; la S3 las convierte en un modelo y le aplica la misma validación.
+
+\begin{table}[!htbp]
+\centering
+\caption{Trazabilidad de las decisiones de la S3.}
+\label{tab:trazab}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.31\textwidth}p{0.29\textwidth}p{0.32\textwidth}@{}}
+\toprule
+Hallazgo de la S1 & Validación en la S2 & Decisión en la S3 \\
+\midrule
+Faltantes concentrados en estaciones (\texttt{Sunshine}: 19 sin sensor) & Recomendó comparar con y sin la variable & Imputación por regresión en entrenamiento; contraste con y sin \texttt{Sunshine} \\
+\texttt{Sunshine}, \texttt{Humidity3pm} y \texttt{Cloud3pm} asociadas a la lluvia & Correlaciones estables (IC BCa angostos) & Núcleo de M1; las tres sobreviven en M2 \\
+\texttt{RainToday}: 46,4\,\% frente a 15,2\,\% & Diferencia validada por permutación & Variable de M1; nunca junto a \texttt{Rainfall} \\
+Pares redundantes de temperaturas y presiones & VIF de 33,6 y 13,1 & Solo \texttt{MaxTemp}, \texttt{MinTemp} y \texttt{Pressure3pm}: VIF bajo 6,3 \\
+Valores extremos de \texttt{Rainfall} (hasta 371~mm) & Cambian la correlación, pero pueden ser reales & Se conservan en el modelo \\
+Tasa de lluvia de 22,42\,\% & IC por estación 8,4 veces más ancho; costos por Monte Carlo & Pesos de clase, umbrales de costo y \textit{bootstrap} por estación \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discusión y conclusiones}
+\begin{itemize}
+  \item \textbf{Conclusiones confiables.} El efecto de humedad, ráfagas, presión, sol, nubosidad y lluvia del día es estable incluso al remuestrear estaciones; el modelo mantiene su desempeño con fechas posteriores y en las tres estrategias de imputación.
+  \item \textbf{Conclusiones con cautela.} El efecto parcial de \texttt{MinTemp} depende de las estaciones incluidas; en las 19 estaciones sin \texttt{Sunshine} el modelo rinde algo menos (AUC 0,840) y la imputación extrapola.
+  \item \textbf{Para decidir.} El umbral de aviso debe fijarse según el costo relativo de una omisión: con $C_O/C_F=2$, avisar cuando la probabilidad supera 1/3 detecta el 65\,\% de los días con lluvia con un 60\,\% de avisos acertados.
+  \item \textbf{Limitaciones.} Las asociaciones son observacionales, no causales; la imputación no propaga su incertidumbre y el \textit{bootstrap} por estación no recoge la correlación entre estaciones cercanas.
+\end{itemize}
+
+\section{Presentación del proyecto}
+El video de 10 minutos, con la participación de los cuatro integrantes, está disponible en \proyVideo. Sigue la guía del curso: problema y dataset, metodología integrada S1$\to$S2$\to$S3, resultados principales (modelo final, \textit{odds ratios} con \textit{bootstrap}, ROC y costos, impacto de la imputación) y conclusiones y recomendaciones.
+
+\clearpage
+\section{Bibliografía (APA 7)}
+{\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemindent}{-1.4em}\setlength{\itemsep}{0.15em}\setlength{\parsep}{0pt}}
+  \item Akaike, H. (1974). A new look at the statistical model identification. \textit{IEEE Transactions on Automatic Control, 19}(6), 716--723. \url{https://doi.org/10.1109/TAC.1974.1100705}
+  \item Breusch, T. S., \& Pagan, A. R. (1979). A simple test for heteroscedasticity and random coefficient variation. \textit{Econometrica, 47}(5), 1287--1294. \url{https://doi.org/10.2307/1911963}
+  \item Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. \textit{Monthly Weather Review, 78}(1), 1--3. \url{https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2}
+  \item Bureau of Meteorology. (2010). \textit{Climate data online} [Conjunto de datos]. Commonwealth of Australia. \url{http://www.bom.gov.au/climate/data}
+  \item Cook, R. D. (1977). Detection of influential observation in linear regression. \textit{Technometrics, 19}(1), 15--18. \url{https://doi.org/10.1080/00401706.1977.10489493}
+  \item Efron, B. (1979). Bootstrap methods: Another look at the jackknife. \textit{The Annals of Statistics, 7}(1), 1--26. \url{https://doi.org/10.1214/aos/1176344552}
+  \item Efron, B. (1987). Better bootstrap confidence intervals. \textit{Journal of the American Statistical Association, 82}(397), 171--185. \url{https://doi.org/10.1080/01621459.1987.10478410}
+  \item Efron, B., \& Tibshirani, R. J. (1994). \textit{An introduction to the bootstrap}. Chapman and Hall/CRC. \url{https://doi.org/10.1201/9780429246593}
+  \item Field, C. A., \& Welsh, A. H. (2007). Bootstrapping clustered data. \textit{Journal of the Royal Statistical Society: Series B, 69}(3), 369--390. \url{https://doi.org/10.1111/j.1467-9868.2007.00593.x}
+  \item Hanley, J. A., \& McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. \textit{Radiology, 143}(1), 29--36. \url{https://doi.org/10.1148/radiology.143.1.7063747}
+  \item Hosmer, D. W., Lemeshow, S., \& Sturdivant, R. X. (2013). \textit{Applied logistic regression} (3.\textsuperscript{a} ed.). Wiley. \url{https://doi.org/10.1002/9781118548387}
+  \item King, G., \& Zeng, L. (2001). Logistic regression in rare events data. \textit{Political Analysis, 9}(2), 137--163. \url{https://doi.org/10.1093/oxfordjournals.pan.a004868}
+  \item Little, R. J. A., \& Rubin, D. B. (2019). \textit{Statistical analysis with missing data} (3.\textsuperscript{a} ed.). Wiley. \url{https://doi.org/10.1002/9781119482260}
+  \item Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., \& Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. \textit{Journal of Machine Learning Research, 12}, 2825--2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
+  \item Pregibon, D. (1981). Logistic regression diagnostics. \textit{The Annals of Statistics, 9}(4), 705--724. \url{https://doi.org/10.1214/aos/1176345513}
+  \item Schwarz, G. (1978). Estimating the dimension of a model. \textit{The Annals of Statistics, 6}(2), 461--464. \url{https://doi.org/10.1214/aos/1176344136}
+  \item Seabold, S., \& Perktold, J. (2010). Statsmodels: Econometric and statistical modeling with Python. En S. van der Walt \& J. Millman (Eds.), \textit{Proceedings of the 9th Python in Science Conference} (pp. 92--96). \url{https://doi.org/10.25080/Majora-92bf1922-011}
+  \item van Buuren, S. (2018). \textit{Flexible imputation of missing data} (2.\textsuperscript{a} ed.). Chapman and Hall/CRC. \url{https://doi.org/10.1201/9780429492259}
+  \item Williams, G. (2011). \textit{Data mining with Rattle and R: The art of excavating data for knowledge discovery}. Springer. \url{https://doi.org/10.1007/978-1-4419-9890-3}
+  \item Young, J. (2020). \textit{Rain in Australia} [Conjunto de datos]. Kaggle. \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
+\end{list}}
+
+\end{document}
