@@ -443,3 +443,139 @@ def bootstrap_coeficientes(
         ),
         "n_remuestras": n_resamples, "nivel_confianza": nivel_confianza,
     }
+
+
+def comparar_imputacion_modelo_final(
+    entrenamiento, prueba, y_train, y_test, variables_final, *,
+    estaciones_sin_sol=None, nivel_confianza=0.95,
+):
+    """Compara estrategias A (eliminación), B (mediana) y C (regresión) y contraste con/sin Sunshine.
+
+    Evalúa el modelo final con pesos balanceados sobre la misma partición fija tanto en
+    la prueba propia de cada estrategia como en la prueba común de casos completos.
+    """
+    vars_final = list(variables_final)
+    x_tr = predictores_s3(entrenamiento, vars_final)
+    x_te = predictores_s3(prueba, vars_final)
+
+    tr_comp = x_tr.notna().all(axis=1)
+    te_comp = x_te.notna().all(axis=1)
+    x_tr_a = x_tr.loc[tr_comp]
+    x_te_comun = x_te.loc[te_comp]
+    y_tr_a = y_train.loc[x_tr_a.index]
+    y_te_comun = y_test.loc[x_te_comun.index]
+
+    ajustes = {
+        "A · Eliminación": ajustar_logistica(x_tr_a, y_tr_a, "eliminacion", balancear=True),
+        "B · Mediana (simple)": ajustar_logistica(x_tr, y_train, "median", balancear=True),
+        "C · Regresión múltiple": ajustar_logistica(x_tr, y_train, "regresion", balancear=True),
+    }
+
+    alfa = 1.0 - nivel_confianza
+    filas_desempeno = []
+    filas_coef = []
+    for nombre, (prep, mod) in ajustes.items():
+        x_eval_prop = x_te_comun if nombre.startswith("A") else x_te
+        y_eval_prop = y_te_comun if nombre.startswith("A") else y_test
+        for tipo_prueba, x_ev, y_ev in [
+            ("Prueba propia", x_eval_prop, y_eval_prop),
+            ("Prueba común (casos completos)", x_te_comun, y_te_comun),
+        ]:
+            ev = evaluar_logistica(prep, mod, x_ev, y_ev)
+            filas_desempeno.append({
+                "estrategia": nombre,
+                "evaluacion": tipo_prueba,
+                "n_train": int(mod.nobs),
+                "cobertura_train (%)": 100.0 * mod.nobs / len(entrenamiento),
+                "n_prueba": int(ev["n_prueba"]),
+                "cobertura_prueba (%)": 100.0 * ev["n_prueba"] / len(prueba),
+                "roc_auc": ev["roc_auc"],
+                "recall": ev["sensibilidad"],
+                "accuracy": ev["accuracy"],
+                "precision": ev["precision"],
+                "f1": ev["f1"],
+                "vn": ev["vn"], "fp": ev["fp"], "fn": ev["fn"], "vp": ev["vp"],
+            })
+
+        ic = mod.conf_int(alpha=alfa)
+        pendientes = mod.params.drop(index="const").abs()
+        ranks = pendientes.rank(ascending=False).astype(int)
+        for param in mod.params.index:
+            beta = float(mod.params.loc[param])
+            lo, hi = float(ic.loc[param, 0]), float(ic.loc[param, 1])
+            pv = float(mod.pvalues.loc[param])
+            filas_coef.append({
+                "estrategia": nombre,
+                "parametro": param,
+                "beta": beta,
+                "ee": float(mod.bse.loc[param]),
+                "ic_inf": lo, "ic_sup": hi,
+                "valor_p": pv,
+                "or_est": float(np.exp(beta)),
+                "or_ic_inf": float(np.exp(lo)),
+                "or_ic_sup": float(np.exp(hi)),
+                "ranking_abs": int(ranks.loc[param]) if param in ranks.index else pd.NA,
+                "signo": "+" if beta >= 0 else "−",
+                "significativo_05": bool(pv < 0.05),
+            })
+
+    # Contraste pedido por el docente: modelo final sin Sunshine vs. con Sunshine imputada por regresión
+    vars_sin_sol = [v for v in vars_final if v != "Sunshine"]
+    x_tr_sin = predictores_s3(entrenamiento, vars_sin_sol)
+    x_te_sin = predictores_s3(prueba, vars_sin_sol)
+    prep_con, mod_con = ajustes["C · Regresión múltiple"]
+    prep_sin, mod_sin = ajustar_logistica(x_tr_sin, y_train, "regresion", balancear=True)
+
+    if estaciones_sin_sol is None:
+        conteo_sol = entrenamiento.groupby("Location", observed=True)["Sunshine"].count()
+        estaciones_sin_sol = conteo_sol.index[conteo_sol.eq(0)]
+    mask_sin_sol = prueba["Location"].isin(estaciones_sin_sol)
+    n_est_sin = int(len(estaciones_sin_sol))
+    n_est_con = int(entrenamiento["Location"].nunique() - n_est_sin)
+
+    subgrupos = [
+        (f"Toda la prueba ({n_est_con + n_est_sin} est.)", prueba.index),
+        (f"Estaciones CON Sunshine ({n_est_con} est.)", prueba.index[~mask_sin_sol]),
+        (f"Estaciones SIN Sunshine ({n_est_sin} est.)", prueba.index[mask_sin_sol]),
+        ("Prueba común completa (A)", x_te_comun.index),
+    ]
+    filas_sol = []
+    for etq_sub, idx_sub in subgrupos:
+        for mod_etq, prep_m, mod_m, x_m in [
+            ("Sin Sunshine (8 vars)", prep_sin, mod_sin, x_te_sin),
+            ("Con Sunshine imputada (9 vars)", prep_con, mod_con, x_te),
+        ]:
+            ev = evaluar_logistica(prep_m, mod_m, x_m.loc[idx_sub], y_test.loc[idx_sub])
+            filas_sol.append({
+                "subconjunto": etq_sub, "modelo": mod_etq,
+                "n_prueba": int(ev["n_prueba"]),
+                "roc_auc": ev["roc_auc"], "recall": ev["sensibilidad"],
+                "accuracy": ev["accuracy"], "precision": ev["precision"], "f1": ev["f1"],
+            })
+
+    ic_con = mod_con.conf_int(alpha=alfa)
+    ic_sin = mod_sin.conf_int(alpha=alfa)
+    filas_sol_coef = []
+    for param in mod_con.params.index:
+        b_con = float(mod_con.params.loc[param])
+        b_sin = float(mod_sin.params.loc[param]) if param in mod_sin.params.index else np.nan
+        p_sin = float(mod_sin.pvalues.loc[param]) if param in mod_sin.pvalues.index else np.nan
+        filas_sol_coef.append({
+            "parametro": param,
+            "beta_con_sunshine": b_con,
+            "ic_con_inf": float(ic_con.loc[param, 0]), "ic_con_sup": float(ic_con.loc[param, 1]),
+            "p_con_sunshine": float(mod_con.pvalues.loc[param]),
+            "beta_sin_sunshine": b_sin,
+            "ic_sin_inf": float(ic_sin.loc[param, 0]) if param in ic_sin.index else np.nan,
+            "ic_sin_sup": float(ic_sin.loc[param, 1]) if param in ic_sin.index else np.nan,
+            "p_sin_sunshine": p_sin,
+            "delta_beta": b_sin - b_con if np.isfinite(b_sin) else np.nan,
+        })
+
+    return {
+        "ajustes": ajustes,
+        "desempeno": pd.DataFrame(filas_desempeno),
+        "coeficientes": pd.DataFrame(filas_coef),
+        "sunshine_desempeno": pd.DataFrame(filas_sol),
+        "sunshine_coeficientes": pd.DataFrame(filas_sol_coef).set_index("parametro"),
+    }
