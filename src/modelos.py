@@ -346,17 +346,38 @@ def seleccionar_logistica(x, y, metodo, obligatorias=()):
     return list(actual), pd.DataFrame(historial)
 
 
-def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, *,
-                      corregir_pesos=False):
-    """Aplica los ajustes existentes a prueba y devuelve métricas binarias."""
-    x = preprocesamiento.transform(x_prueba)
+def predecir_probabilidades(preprocesamiento, modelo, x_datos, *, corregir_pesos=False):
+    """Predice P(RainTomorrow = Yes) y opcionalmente corrige las odds por los pesos de clase."""
+    x = preprocesamiento.transform(x_datos)
     x = x.loc[:, modelo.model.exog_names[1:]]
     probabilidades = modelo.predict(_con_intercepto(x))
     if corregir_pesos:
         pesos = modelo.model.freq_weights
         objetivo = modelo.model.endog
-        razon = pesos[objetivo == 1][0] / pesos[objetivo == 0][0]
-        probabilidades = probabilidades / (probabilidades + razon * (1 - probabilidades))
+        if pesos is not None:
+            razon = pesos[objetivo == 1][0] / pesos[objetivo == 0][0]
+            probabilidades = probabilidades / (probabilidades + razon * (1 - probabilidades))
+    return probabilidades
+
+
+def criterios_informacion_logistica(modelo):
+    """Devuelve número de predictores, log-verosimilitud, AIC y BIC del ajuste GLM."""
+    k = len(modelo.params)
+    llf = float(modelo.llf)
+    return {
+        "n_predictores": k - 1,
+        "log_verosimilitud": llf,
+        "aic": float(-2.0 * llf + 2.0 * k),
+        "bic": float(-2.0 * llf + np.log(modelo.nobs) * k),
+    }
+
+
+def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, *,
+                      corregir_pesos=False):
+    """Aplica los ajustes existentes a prueba y devuelve métricas binarias."""
+    probabilidades = predecir_probabilidades(
+        preprocesamiento, modelo, x_prueba, corregir_pesos=corregir_pesos
+    )
     predicciones = probabilidades.ge(umbral)
     vn, fp, fn, vp = confusion_matrix(y_prueba, predicciones, labels=[0, 1]).ravel()
     return {
@@ -368,6 +389,101 @@ def evaluar_logistica(preprocesamiento, modelo, x_prueba, y_prueba, umbral=0.5, 
         "roc_auc": roc_auc_score(y_prueba, probabilidades),
         "precision_promedio": average_precision_score(y_prueba, probabilidades),
         "vn": vn, "fp": fp, "fn": fn, "vp": vp,
+    }
+
+
+def evaluar_costos_s2(preprocesamiento, modelo, x_prueba, y_prueba, costos=COSTOS_S2):
+    """Evalúa umbrales de costo p* = 1 / (1 + C_O/C_F) sobre probabilidades con corrección de odds."""
+    filas = []
+    for razon in costos:
+        umbral = 1.0 / (1.0 + razon)
+        m = evaluar_logistica(
+            preprocesamiento, modelo, x_prueba, y_prueba,
+            umbral=umbral, corregir_pesos=True,
+        )
+        filas.append({
+            "C_O/C_F": int(razon),
+            "umbral": umbral,
+            "avisos (%)": 100.0 * (m["vp"] + m["fp"]) / m["n_prueba"],
+            "recall": m["sensibilidad"],
+            "precision": m["precision"],
+            "especificidad": m["vn"] / (m["vn"] + m["fp"]),
+            "f1": m["f1"],
+            "accuracy": m["accuracy"],
+            "roc_auc": m["roc_auc"],
+            "vn": m["vn"], "fp": m["fp"], "fn": m["fn"], "vp": m["vp"],
+            "costo medio (C_F)": (razon * m["fn"] + m["fp"]) / m["n_prueba"],
+        })
+    return pd.DataFrame(filas)
+
+
+def validar_temporal_modelos(datos, especificaciones, estrategia="regresion", costos=COSTOS_S2):
+    """Reajusta cada especificación en particion_temporal_s3 y evalúa en fechas posteriores.
+
+    ``especificaciones`` mapea nombre -> (columnas_preprocesamiento, columnas_modelo).
+    """
+    corte, ent_t, pru_t = particion_temporal_s3(datos)
+    y_tr_t = ent_t[OBJETIVO].eq("Yes").astype(int)
+    y_te_t = pru_t[OBJETIVO].eq("Yes").astype(int)
+
+    resumen_particion = pd.DataFrame([
+        {
+            "Conjunto": nombre,
+            "Desde": str(sub["Date"].min().date()),
+            "Hasta": str(sub["Date"].max().date()),
+            "Filas": len(sub),
+            "Participación (%)": 100.0 * len(sub) / (len(ent_t) + len(pru_t)),
+            "Yes (%)": 100.0 * y.mean(),
+        }
+        for nombre, sub, y in [("Entrenamiento temporal", ent_t, y_tr_t), ("Prueba posterior", pru_t, y_te_t)]
+    ]).set_index("Conjunto")
+
+    filas_metricas = []
+    tablas_costos = []
+    filas_anuales = []
+    probs_prueba = {}
+
+    anios_prueba = pd.to_datetime(pru_t["Date"]).dt.year
+    for nombre, (cols_prep, cols_mod) in especificaciones.items():
+        xt = predictores_s3(ent_t, cols_prep)
+        xp = predictores_s3(pru_t, cols_prep)
+        prep = ajustar_preprocesamiento(xt, estrategia)
+        x_tr_trans = prep.transform(xt).loc[:, list(cols_mod)]
+        mod = ajustar_diseno_logistico(x_tr_trans, y_tr_t, balancear=True)
+
+        m_tr = evaluar_logistica(prep, mod, xt, y_tr_t)
+        m_te = evaluar_logistica(prep, mod, xp, y_te_t)
+        filas_metricas.append({"modelo": nombre, "conjunto": "Entrenamiento temporal", **m_tr})
+        filas_metricas.append({"modelo": nombre, "conjunto": "Prueba posterior", **m_te})
+
+        df_costos = evaluar_costos_s2(prep, mod, xp, y_te_t, costos=costos)
+        df_costos.insert(0, "modelo", nombre)
+        tablas_costos.append(df_costos)
+
+        prob_bal = predecir_probabilidades(prep, mod, xp, corregir_pesos=False)
+        prob_corr = predecir_probabilidades(prep, mod, xp, corregir_pesos=True)
+        probs_prueba[nombre] = {
+            "y_test": y_te_t,
+            "prob_balanceada": prob_bal,
+            "prob_corregida": prob_corr,
+        }
+
+        for anio, idx_anio in anios_prueba.groupby(anios_prueba).groups.items():
+            ev_a = evaluar_logistica(prep, mod, xp.loc[idx_anio], y_te_t.loc[idx_anio])
+            filas_anuales.append({
+                "modelo": nombre, "año": int(anio), "n_prueba": ev_a["n_prueba"],
+                "tasa_yes (%)": 100.0 * y_te_t.loc[idx_anio].mean(),
+                "accuracy": ev_a["accuracy"], "precision": ev_a["precision"],
+                "recall": ev_a["sensibilidad"], "f1": ev_a["f1"], "roc_auc": ev_a["roc_auc"],
+            })
+
+    return {
+        "corte": corte,
+        "resumen_particion": resumen_particion,
+        "metricas": pd.DataFrame(filas_metricas).set_index(["modelo", "conjunto"]),
+        "costos": pd.concat(tablas_costos, ignore_index=True),
+        "por_anio": pd.DataFrame(filas_anuales),
+        "probabilidades": probs_prueba,
     }
 
 
