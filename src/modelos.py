@@ -3,6 +3,9 @@
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from joblib import Parallel, delayed
+from scipy.stats import norm
+from threadpoolctl import threadpool_limits
 from sklearn.base import BaseEstimator, OneToOneFeatureMixin, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -558,4 +561,353 @@ def bootstrap_coeficientes(
             distribucion_estandarizada, columns=parametros
         ),
         "n_remuestras": n_resamples, "nivel_confianza": nivel_confianza,
+    }
+
+
+def _ajustar_logit_irls(x, y, w, beta_init, max_iter=50, tol=1e-8):
+    """Ajuste logístico ponderado exacto mediante Newton-Raphson (IRLS)."""
+    beta = beta_init.copy()
+    for _ in range(max_iter):
+        eta = np.clip(x @ beta, -35.0, 35.0)
+        p = 1.0 / (1.0 + np.exp(-eta))
+        grad = x.T @ (w * (y - p))
+        h = w * p * (1.0 - p)
+        hess = (x * h[:, None]).T @ x
+        try:
+            paso = np.linalg.solve(hess, grad)
+        except np.linalg.LinAlgError:
+            return None
+        beta = beta + paso
+        if not np.isfinite(beta).all():
+            return None
+        if np.max(np.abs(paso)) < tol:
+            return beta
+    return None
+
+
+def _lote_bootstrap_irls(x, y, w_base, beta_init, n_lote, semilla_seq, inv_bloques=None, n_bloques=0):
+    """Ejecuta un lote de remuestras IRLS y contabiliza eventuales no convergencias."""
+    rng = np.random.default_rng(semilla_seq)
+    n, p = x.shape
+    salidas = np.empty((n_lote, p), dtype=float)
+    no_convergidas = 0
+    with threadpool_limits(limits=1):
+        for i in range(n_lote):
+            if inv_bloques is None:
+                conteos = np.bincount(rng.integers(0, n, size=n), minlength=n)
+            else:
+                conteos_b = np.bincount(rng.integers(0, n_bloques, size=n_bloques), minlength=n_bloques)
+                conteos = conteos_b[inv_bloques]
+            beta = _ajustar_logit_irls(x, y, w_base * conteos, beta_init)
+            if beta is None:
+                salidas[i] = np.nan
+                no_convergidas += 1
+            else:
+                salidas[i] = beta
+    return salidas, no_convergidas
+
+
+def _resumen_bca_wald(
+    distribucion, estimacion, jackknife, ee_wald, parametros, nivel_confianza,
+):
+    """Construye tabla comparativa con IC Wald, Percentil, BCa, OR, asimetría y estabilidad."""
+    alfa = (1.0 - nivel_confianza) / 2.0
+    z_crit = float(norm.ppf(1.0 - alfa))
+    niveles = np.array([alfa, 1.0 - alfa])
+
+    filas = []
+    for j, nombre in enumerate(parametros):
+        dist_j = distribucion[:, j]
+        est_j = float(estimacion[j])
+        jack_j = jackknife[:, j]
+
+        pct = np.quantile(dist_j, niveles)
+        menores = 0.5 * (np.mean(dist_j < est_j) + np.mean(dist_j <= est_j))
+        z0 = float(norm.ppf(np.clip(menores, 1e-12, 1.0 - 1e-12)))
+        desv = jack_j.mean() - jack_j
+        suma2 = float(np.sum(desv**2))
+        acel = float(np.sum(desv**3) / (6.0 * suma2**1.5)) if suma2 > 0 else 0.0
+        z = z0 + norm.ppf(niveles)
+        denom = 1.0 - acel * z
+        niveles_bca = np.where(np.abs(denom) > 1e-12, norm.cdf(z0 + z / denom), niveles)
+        bca = np.quantile(dist_j, np.clip(niveles_bca, 0.0, 1.0))
+
+        ee_w = float(ee_wald[j])
+        w_inf, w_sup = est_j - z_crit * ee_w, est_j + z_crit * ee_w
+        ee_b = float(np.std(dist_j, ddof=1))
+        asym = float(pd.Series(dist_j).skew())
+        cruza_0 = bool(bca[0] <= 0.0 <= bca[1])
+        razon_ee = ee_b / ee_w if ee_w > 0 else np.nan
+        razon_amp = float((bca[1] - bca[0]) / (w_sup - w_inf)) if w_sup > w_inf else np.nan
+
+        filas.append({
+            "parametro": nombre,
+            "estimacion": est_j,
+            "ee_wald": ee_w,
+            "wald_inf": w_inf, "wald_sup": w_sup,
+            "ee_bootstrap": ee_b,
+            "razon_ee_wald": razon_ee,
+            "pct_inf": float(pct[0]), "pct_sup": float(pct[1]),
+            "bca_inf": float(bca[0]), "bca_sup": float(bca[1]),
+            "razon_amp_wald": razon_amp,
+            "asimetria": asym,
+            "or_est": float(np.exp(est_j)),
+            "or_wald_inf": float(np.exp(w_inf)), "or_wald_sup": float(np.exp(w_sup)),
+            "or_pct_inf": float(np.exp(pct[0])), "or_pct_sup": float(np.exp(pct[1])),
+            "or_bca_inf": float(np.exp(bca[0])), "or_bca_sup": float(np.exp(bca[1])),
+            "cruza_cero_bca": cruza_0,
+            "inflacion_severa": bool(razon_ee >= 2.0),
+            "asimetria_marcada": bool(abs(asym) >= 0.5),
+        })
+    return pd.DataFrame(filas).set_index("parametro")
+
+
+def bootstrap_modelo_final(
+    preprocesamiento, modelo, x_entrenamiento, y_entrenamiento, *,
+    bloques=None, n_resamples=N_REMUESTRAS, nivel_confianza=0.95,
+    semilla=SEMILLA_DEFECTO, n_jobs=-1,
+):
+    """Bootstrap exacto por IRLS del modelo logístico ponderado final (simple o por bloques).
+
+    Calcula IC 95 % percentil y BCa (para coeficientes y odds ratios en escala
+    estandarizada y unidades originales), registra remuestras no convergentes y
+    compara sistemáticamente frente a los IC tradicionales de Wald.
+    """
+    if n_resamples < 2 or not 0 < nivel_confianza < 1:
+        raise ValueError("Se requieren al menos dos remuestras y un nivel entre 0 y 1.")
+    if not x_entrenamiento.index.equals(y_entrenamiento.index):
+        raise ValueError("Predictores y objetivo deben estar alineados.")
+
+    variables = list(modelo.model.exog_names[1:])
+    parametros = ["const", *variables]
+    x_trans = preprocesamiento.transform(x_entrenamiento).loc[:, variables]
+    x_mat = np.column_stack([np.ones(len(x_trans), dtype=float), x_trans.to_numpy(dtype=float)])
+    y_vec = y_entrenamiento.to_numpy(dtype=float)
+
+    w_base = (
+        np.ones(len(y_vec), dtype=float)
+        if modelo.model.freq_weights is None
+        else np.asarray(modelo.model.freq_weights, dtype=float)
+    )
+    beta_hat = modelo.params.reindex(parametros).to_numpy(dtype=float)
+    beta_verif = _ajustar_logit_irls(x_mat, y_vec, w_base, np.zeros_like(beta_hat))
+    if beta_verif is None or not np.allclose(beta_verif, beta_hat, atol=1e-7):
+        raise ValueError("El solver IRLS no coincidió con el ajuste GLM de referencia.")
+
+    inv_bloques, n_bloques = None, 0
+    if bloques is not None:
+        serie_b = pd.Series(bloques, index=x_entrenamiento.index)
+        if serie_b.isna().any():
+            raise ValueError("Los bloques no pueden contener valores faltantes.")
+        cats, inv_bloques = np.unique(serie_b.to_numpy(), return_inverse=True)
+        n_bloques = len(cats)
+        if n_bloques < 2:
+            raise ValueError("Se requieren al menos dos bloques.")
+
+    n_lotes = min(16, max(1, n_resamples))
+    tamanos = np.array_split(np.arange(n_resamples), n_lotes)
+    semillas = np.random.SeedSequence(semilla).spawn(n_lotes)
+    resultados_lotes = Parallel(n_jobs=n_jobs)(
+        delayed(_lote_bootstrap_irls)(
+            x_mat, y_vec, w_base, beta_hat, len(t), s, inv_bloques, n_bloques
+        )
+        for t, s in zip(tamanos, semillas)
+    )
+    crudo = np.vstack([r[0] for r in resultados_lotes])
+    n_no_convergidas = int(sum(r[1] for r in resultados_lotes))
+    validas = np.all(np.isfinite(crudo), axis=1)
+    dist_std = crudo[validas]
+    if len(dist_std) < 2:
+        raise ValueError("Remuestras convergentes insuficientes para construir IC.")
+
+    # Jackknife para la aceleración BCa
+    if inv_bloques is None:
+        # Jackknife exacto de un paso (Pregibon) para regresión logística ponderada
+        eta = np.clip(x_mat @ beta_hat, -35.0, 35.0)
+        p_hat = 1.0 / (1.0 + np.exp(-eta))
+        h_w = w_base * p_hat * (1.0 - p_hat)
+        h_inv = np.linalg.inv((x_mat * h_w[:, None]).T @ x_mat)
+        xh_inv = x_mat @ h_inv
+        lev = h_w * np.sum(xh_inv * x_mat, axis=1)
+        escala_score = w_base * (y_vec - p_hat) / np.maximum(1.0 - lev, 1e-8)
+        jack_std = beta_hat[None, :] - xh_inv * escala_score[:, None]
+    else:
+        # Jackknife exacto dejando fuera una estación completa a la vez
+        jack_lista = []
+        for g in range(n_bloques):
+            w_sin_g = np.where(inv_bloques == g, 0.0, w_base)
+            b_g = _ajustar_logit_irls(x_mat, y_vec, w_sin_g, beta_hat)
+            if b_g is not None:
+                jack_lista.append(b_g)
+        jack_std = np.vstack(jack_lista)
+
+    # Transformación afín exacta a unidades físicas originales: beta_orig = A @ beta_std
+    escala = preprocesamiento.named_steps["standardscaler"]
+    cols_prep = list(x_entrenamiento.columns)
+    medias = pd.Series(escala.mean_, index=cols_prep).reindex(variables).to_numpy(dtype=float)
+    desvios = pd.Series(escala.scale_, index=cols_prep).reindex(variables).to_numpy(dtype=float)
+    mat_a = np.eye(len(parametros), dtype=float)
+    mat_a[0, 1:] = -medias / desvios
+    for j in range(len(variables)):
+        mat_a[j + 1, j + 1] = 1.0 / desvios[j]
+
+    beta_orig = mat_a @ beta_hat
+    dist_orig = dist_std @ mat_a.T
+    jack_orig = jack_std @ mat_a.T
+
+    cov_wald_std = modelo.cov_params().reindex(index=parametros, columns=parametros).to_numpy(dtype=float)
+    ee_wald_std = np.sqrt(np.diag(cov_wald_std))
+    cov_wald_orig = mat_a @ cov_wald_std @ mat_a.T
+    ee_wald_orig = np.sqrt(np.diag(cov_wald_orig))
+
+    resumen_std = _resumen_bca_wald(dist_std, beta_hat, jack_std, ee_wald_std, parametros, nivel_confianza)
+    resumen_orig = _resumen_bca_wald(dist_orig, beta_orig, jack_orig, ee_wald_orig, parametros, nivel_confianza)
+
+    return {
+        "resumen_estandarizado": resumen_std,
+        "resumen_original": resumen_orig,
+        "distribucion_estandarizada": pd.DataFrame(dist_std, columns=parametros),
+        "distribucion_original": pd.DataFrame(dist_orig, columns=parametros),
+        "n_remuestras": int(n_resamples),
+        "n_convergidas": int(len(dist_std)),
+        "n_no_convergidas": n_no_convergidas,
+        "tasa_convergencia_pct": 100.0 * len(dist_std) / n_resamples,
+        "n_bloques": int(n_bloques) if inv_bloques is not None else None,
+        "nivel_confianza": float(nivel_confianza),
+    }
+
+
+def comparar_imputacion_modelo_final(
+    entrenamiento, prueba, y_train, y_test, variables_final, *,
+    estaciones_sin_sol=None, nivel_confianza=0.95,
+):
+    """Compara estrategias A (eliminación), B (mediana) y C (regresión) y contraste con/sin Sunshine.
+
+    Evalúa el modelo final con pesos balanceados sobre la misma partición fija tanto en
+    la prueba propia de cada estrategia como en la prueba común de casos completos.
+    """
+    vars_final = list(variables_final)
+    x_tr = predictores_s3(entrenamiento, vars_final)
+    x_te = predictores_s3(prueba, vars_final)
+
+    tr_comp = x_tr.notna().all(axis=1)
+    te_comp = x_te.notna().all(axis=1)
+    x_tr_a = x_tr.loc[tr_comp]
+    x_te_comun = x_te.loc[te_comp]
+    y_tr_a = y_train.loc[x_tr_a.index]
+    y_te_comun = y_test.loc[x_te_comun.index]
+
+    ajustes = {
+        "A · Eliminación": ajustar_logistica(x_tr_a, y_tr_a, "eliminacion", balancear=True),
+        "B · Mediana (simple)": ajustar_logistica(x_tr, y_train, "median", balancear=True),
+        "C · Regresión múltiple": ajustar_logistica(x_tr, y_train, "regresion", balancear=True),
+    }
+
+    alfa = 1.0 - nivel_confianza
+    filas_desempeno = []
+    filas_coef = []
+    for nombre, (prep, mod) in ajustes.items():
+        x_eval_prop = x_te_comun if nombre.startswith("A") else x_te
+        y_eval_prop = y_te_comun if nombre.startswith("A") else y_test
+        for tipo_prueba, x_ev, y_ev in [
+            ("Prueba propia", x_eval_prop, y_eval_prop),
+            ("Prueba común (casos completos)", x_te_comun, y_te_comun),
+        ]:
+            ev = evaluar_logistica(prep, mod, x_ev, y_ev)
+            filas_desempeno.append({
+                "estrategia": nombre,
+                "evaluacion": tipo_prueba,
+                "n_train": int(mod.nobs),
+                "cobertura_train (%)": 100.0 * mod.nobs / len(entrenamiento),
+                "n_prueba": int(ev["n_prueba"]),
+                "cobertura_prueba (%)": 100.0 * ev["n_prueba"] / len(prueba),
+                "roc_auc": ev["roc_auc"],
+                "recall": ev["sensibilidad"],
+                "accuracy": ev["accuracy"],
+                "precision": ev["precision"],
+                "f1": ev["f1"],
+                "vn": ev["vn"], "fp": ev["fp"], "fn": ev["fn"], "vp": ev["vp"],
+            })
+
+        ic = mod.conf_int(alpha=alfa)
+        pendientes = mod.params.drop(index="const").abs()
+        ranks = pendientes.rank(ascending=False).astype(int)
+        for param in mod.params.index:
+            beta = float(mod.params.loc[param])
+            lo, hi = float(ic.loc[param, 0]), float(ic.loc[param, 1])
+            pv = float(mod.pvalues.loc[param])
+            filas_coef.append({
+                "estrategia": nombre,
+                "parametro": param,
+                "beta": beta,
+                "ee": float(mod.bse.loc[param]),
+                "ic_inf": lo, "ic_sup": hi,
+                "valor_p": pv,
+                "or_est": float(np.exp(beta)),
+                "or_ic_inf": float(np.exp(lo)),
+                "or_ic_sup": float(np.exp(hi)),
+                "ranking_abs": int(ranks.loc[param]) if param in ranks.index else pd.NA,
+                "signo": "+" if beta >= 0 else "−",
+                "significativo_05": bool(pv < 0.05),
+            })
+
+    # Contraste pedido por el docente: modelo final sin Sunshine vs. con Sunshine imputada por regresión
+    vars_sin_sol = [v for v in vars_final if v != "Sunshine"]
+    x_tr_sin = predictores_s3(entrenamiento, vars_sin_sol)
+    x_te_sin = predictores_s3(prueba, vars_sin_sol)
+    prep_con, mod_con = ajustes["C · Regresión múltiple"]
+    prep_sin, mod_sin = ajustar_logistica(x_tr_sin, y_train, "regresion", balancear=True)
+
+    if estaciones_sin_sol is None:
+        conteo_sol = entrenamiento.groupby("Location", observed=True)["Sunshine"].count()
+        estaciones_sin_sol = conteo_sol.index[conteo_sol.eq(0)]
+    mask_sin_sol = prueba["Location"].isin(estaciones_sin_sol)
+    n_est_sin = int(len(estaciones_sin_sol))
+    n_est_con = int(entrenamiento["Location"].nunique() - n_est_sin)
+
+    subgrupos = [
+        (f"Toda la prueba ({n_est_con + n_est_sin} est.)", prueba.index),
+        (f"Estaciones CON Sunshine ({n_est_con} est.)", prueba.index[~mask_sin_sol]),
+        (f"Estaciones SIN Sunshine ({n_est_sin} est.)", prueba.index[mask_sin_sol]),
+        ("Prueba común completa (A)", x_te_comun.index),
+    ]
+    filas_sol = []
+    for etq_sub, idx_sub in subgrupos:
+        for mod_etq, prep_m, mod_m, x_m in [
+            ("Sin Sunshine (8 vars)", prep_sin, mod_sin, x_te_sin),
+            ("Con Sunshine imputada (9 vars)", prep_con, mod_con, x_te),
+        ]:
+            ev = evaluar_logistica(prep_m, mod_m, x_m.loc[idx_sub], y_test.loc[idx_sub])
+            filas_sol.append({
+                "subconjunto": etq_sub, "modelo": mod_etq,
+                "n_prueba": int(ev["n_prueba"]),
+                "roc_auc": ev["roc_auc"], "recall": ev["sensibilidad"],
+                "accuracy": ev["accuracy"], "precision": ev["precision"], "f1": ev["f1"],
+            })
+
+    ic_con = mod_con.conf_int(alpha=alfa)
+    ic_sin = mod_sin.conf_int(alpha=alfa)
+    filas_sol_coef = []
+    for param in mod_con.params.index:
+        b_con = float(mod_con.params.loc[param])
+        b_sin = float(mod_sin.params.loc[param]) if param in mod_sin.params.index else np.nan
+        p_sin = float(mod_sin.pvalues.loc[param]) if param in mod_sin.pvalues.index else np.nan
+        filas_sol_coef.append({
+            "parametro": param,
+            "beta_con_sunshine": b_con,
+            "ic_con_inf": float(ic_con.loc[param, 0]), "ic_con_sup": float(ic_con.loc[param, 1]),
+            "p_con_sunshine": float(mod_con.pvalues.loc[param]),
+            "beta_sin_sunshine": b_sin,
+            "ic_sin_inf": float(ic_sin.loc[param, 0]) if param in ic_sin.index else np.nan,
+            "ic_sin_sup": float(ic_sin.loc[param, 1]) if param in ic_sin.index else np.nan,
+            "p_sin_sunshine": p_sin,
+            "delta_beta": b_sin - b_con if np.isfinite(b_sin) else np.nan,
+        })
+
+    return {
+        "ajustes": ajustes,
+        "desempeno": pd.DataFrame(filas_desempeno),
+        "coeficientes": pd.DataFrame(filas_coef),
+        "sunshine_desempeno": pd.DataFrame(filas_sol),
+        "sunshine_coeficientes": pd.DataFrame(filas_sol_coef).set_index("parametro"),
     }
