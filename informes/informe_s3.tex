@@ -336,6 +336,7 @@ Imputación & Signos y significancia iguales en las tres estrategias; en la prue
   \item \textbf{Conclusiones con cautela.} El efecto parcial de \texttt{MinTemp} depende de las estaciones incluidas; en las 19 estaciones sin \texttt{Sunshine} el modelo rinde algo menos (AUC 0,840) y la imputación extrapola.
   \item \textbf{Para decidir.} El umbral de aviso debe fijarse según el costo relativo de una omisión: con $C_O/C_F=2$, avisar cuando la probabilidad supera 1/3 detecta el 65\,\% de los días con lluvia con un 60\,\% de avisos acertados.
   \item \textbf{Limitaciones.} Las asociaciones son observacionales, no causales; la imputación no propaga su incertidumbre y el \textit{bootstrap} por estación no recoge la correlación entre estaciones cercanas.
+  \item \textbf{Recomendaciones y trabajo futuro.} Imputar por regresión con lo aprendido en entrenamiento; usar el modelo con \texttt{Sunshine} en las 30 estaciones que la miden y el de ocho variables en las 19 sin sensor; fijar el umbral según el costo de cada error. Como trabajo futuro, imputación múltiple para propagar la incertidumbre de la imputación y una validación que considere la dependencia espacial entre estaciones.
 \end{itemize}
 
 \section{Presentación del proyecto}
